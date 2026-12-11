@@ -31,12 +31,8 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 - **Mobile-Friendly Studio:** Responsive canvas-first layout on phones and tablets with a **Tools & Theme / Inspector / Full Canvas** switcher, touch-friendly drag/resize/rotate handles, and automatic fit-to-screen zoom.
 - **Undo / Redo History:** Full undo/redo support across canvas edits.
 
-### 2. Brand, Presets & Themes
-- **Industry Starter Packs:** Pre-built label presets for:
-  - Bakery & Dessert Jars
-  - Coffee, Tea & Beverages
-  - Skincare & Candles
-  - Gourmet Pantry & Spices
+### 2. Brand, Themes & Textures
+- **Custom Brand Logo & Blank Minimal:** Upload your own logo (optionally framed in a circular medallion or flipped horizontally/vertically) or start from a clean **Blank Minimal** canvas.
 - **8 Curated Color Themes:** Royal Plum & Gold, Ivory & Lavender, Obsidian & Gold, Espresso & Cream, Rose Gold & Blush, Pistachio & Sage, Festive Maroon & Gold, and Kraft & Charcoal — plus custom background & accent color pickers.
 - **Corner, Frame & Texture Styles:** Soft rounded, sharp, or pill corners; single hairline, double royal, or frameless inner borders; and 5 built-in SVG background textures (**Kraft Grain**, **Fine Linen**, **Polka Dots**, **Diagonal**, **Soft Marble**) that export cleanly in SVG and 300 DPI PNG.
 - **Custom Brand Logo:** Upload your own logo and optionally frame it in a circular medallion or flip it horizontally/vertically.
@@ -108,9 +104,8 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
 
 ## User Guide
 
-1. **Choose a Starter Pack, Layout & Theme**
-   - In the left panel under **Brand & Starter Pack**, click **Upload Brand Logo** to replace the default logo with yours, or click **Blank Minimal** to start from scratch.
-   - Pick a **Product Preset Pack** and click any preset chip to auto-fill product copy across your label.
+1. **Choose a Brand Logo, Layout & Theme**
+   - In the left panel under **Brand & Template**, click **Upload Brand Logo** to replace the default logo with yours, or click **Blank Minimal** to start from scratch.
    - Select one of the **6 Standard Business Layouts** (*Horizontal*, *Vertical*, *Square Jar*, *Round Seal*, *SKU / Barcode*, or *Wrap Seal*) or enter custom Width/Height in `mm`, then choose a color theme, corner style, frame, and background **Texture**.
 
 2. **Edit & Customize on the Canvas**

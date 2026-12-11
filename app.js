@@ -1573,11 +1573,6 @@ function applyTemplate(layoutKey) {
   state.cornerStyle = tpl.corner;
   state.layers = tpl.builder(pal);
 
-  const activeChip = document.querySelector('#flavourPresets .chip.active');
-  const packList = INDUSTRY_PACKS[state.industryPack] || [];
-  const activePreset = activeChip ? packList.find((p) => p.label === activeChip.textContent) : null;
-  if (activePreset) applyPresetDataToLayers(activePreset);
-
   state.selectedId = 'title';
   syncThemeControlsUI();
   if (window.innerWidth <= 1080 && typeof window.fitMobileCanvas === 'function') {
@@ -1858,24 +1853,37 @@ function renderLayerContent(layer) {
   return wrap;
 }
 
-function renderStickerCanvas(container, layersOverride = null, interactive = true) {
-  const layers = layersOverride || state.layers;
-  container.className = `sticker-canvas theme-${state.theme} corner-${state.cornerStyle}`;
-  if (state.frameStyle === 'single') container.classList.add('has-frame');
-  if (state.frameStyle === 'double') container.classList.add('frame-double');
+function renderStickerCanvas(container, layersOverride = null, interactive = true, designOverride = null) {
+  const cfg = designOverride || state;
+  const layers = layersOverride || cfg.layers || state.layers;
+  const theme = cfg.theme || state.theme;
+  const cornerStyle = cfg.cornerStyle || state.cornerStyle;
+  const frameStyle = cfg.frameStyle || state.frameStyle;
+  const widthMm = cfg.widthMm || state.widthMm;
+  const heightMm = cfg.heightMm || state.heightMm;
+  const customBg = cfg.customBg || state.customBg;
+  const customAccent = cfg.customAccent || state.customAccent;
+  const bgPattern = cfg.bgPattern ?? state.bgPattern;
+  const showFoldLines = cfg.showFoldLines ?? state.showFoldLines;
+  const orientation = cfg.orientation || state.orientation;
+  const folds = Array.isArray(cfg.folds) ? cfg.folds : state.folds;
 
-  container.style.width = `${state.widthMm}mm`;
-  container.style.height = `${state.heightMm}mm`;
-  container.style.setProperty('--strip-bg', state.customBg);
-  container.style.setProperty('--strip-accent', state.customAccent);
-  const patInfo = getBgPatternSvg(state.bgPattern, state.customAccent);
+  container.className = `sticker-canvas theme-${theme} corner-${cornerStyle}`;
+  if (frameStyle === 'single') container.classList.add('has-frame');
+  if (frameStyle === 'double') container.classList.add('frame-double');
+
+  container.style.width = `${widthMm}mm`;
+  container.style.height = `${heightMm}mm`;
+  container.style.setProperty('--strip-bg', customBg);
+  container.style.setProperty('--strip-accent', customAccent);
+  const patInfo = getBgPatternSvg(bgPattern, customAccent);
   if (patInfo) {
     const patUrl = `url("data:image/svg+xml;utf8,${encodeURIComponent(patInfo.svg)}")`;
-    container.style.backgroundColor = state.customBg;
+    container.style.backgroundColor = customBg;
     container.style.backgroundImage = patUrl;
     container.style.backgroundSize = `${patInfo.size}mm ${patInfo.size}mm`;
   } else {
-    container.style.background = state.customBg;
+    container.style.background = customBg;
     container.style.backgroundImage = 'none';
   }
   container.style.transform = interactive ? `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})` : '';
@@ -1897,9 +1905,9 @@ function renderStickerCanvas(container, layersOverride = null, interactive = tru
     container.appendChild(safe);
   }
 
-  if (state.showFoldLines) {
-    const isVert = state.orientation === 'vertical';
-    (state.folds || []).forEach((pos, idx) => {
+  if (showFoldLines) {
+    const isVert = orientation === 'vertical';
+    (folds || []).forEach((pos, idx) => {
       const g = document.createElement('div');
       g.className = isVert ? 'fold-guide horizontal-line' : 'fold-guide vertical-line';
       if (interactive) g.classList.add('is-draggable');
@@ -2179,33 +2187,19 @@ function renderBatchRowsUI() {
     availContainer.replaceChildren();
     const lbl = document.createElement('span');
     lbl.className = 'batch-available-label';
-    lbl.textContent = 'Available SKUs (click to add):';
+    lbl.textContent = 'Saved Designs (click to add):';
     availContainer.appendChild(lbl);
-
-    const packList = INDUSTRY_PACKS[state.industryPack] || [];
-    packList.forEach((p) => {
-      const chip = document.createElement('button');
-      chip.className = 'chip';
-      chip.textContent = `+ ${p.label}`;
-      chip.addEventListener('click', () => {
-        state.batchSkus.push({ title: p.title, desc: p.desc, qty: 4 });
-        renderBatchRowsUI();
-        renderA4Sheet();
-      });
-      availContainer.appendChild(chip);
-    });
 
     getSavedDesigns().forEach((saved) => {
       const chip = document.createElement('button');
       chip.className = 'chip';
       chip.textContent = `+ ★ ${saved.name}`;
-      chip.title = 'Add from Saved Designs';
+      chip.title = 'Add full Saved Design';
       chip.addEventListener('click', () => {
         try {
           const parsed = JSON.parse(saved.snapshot);
           const t = (parsed.layers || []).find((l) => l.id === 'title')?.text || saved.name;
-          const d = (parsed.layers || []).find((l) => l.id === 'desc')?.text || '';
-          state.batchSkus.push({ title: t, desc: d, qty: 4 });
+          state.batchSkus.push({ title: saved.name, desc: t, qty: 4, snapshot: parsed });
           renderBatchRowsUI();
           renderA4Sheet();
         } catch {
@@ -2231,12 +2225,17 @@ function renderBatchRowsUI() {
     });
 
     const descIn = document.createElement('input');
-    descIn.value = sku.desc;
+    descIn.value = sku.snapshot ? '★ Full Saved Design' : sku.desc;
     descIn.placeholder = 'Description / Flavour';
-    descIn.addEventListener('input', (e) => {
-      sku.desc = e.target.value;
-      renderA4Sheet();
-    });
+    if (sku.snapshot) {
+      descIn.readOnly = true;
+      descIn.title = 'Uses all layers, colors & logo from this saved design';
+    } else {
+      descIn.addEventListener('input', (e) => {
+        sku.desc = e.target.value;
+        renderA4Sheet();
+      });
+    }
 
     const qtyIn = document.createElement('input');
     qtyIn.type = 'number';
@@ -2263,19 +2262,24 @@ function renderBatchRowsUI() {
 }
 
 function buildSheetCell(override, isRotated) {
+  const snap = override && override.snapshot ? override.snapshot : null;
+  const cellW = snap && snap.widthMm ? snap.widthMm : state.widthMm;
+  const cellH = snap && snap.heightMm ? snap.heightMm : state.heightMm;
+
   const cell = document.createElement('div');
   cell.className = state.showCutMarks ? 'a4-cell with-marks' : 'a4-cell';
   if (isRotated) {
     cell.classList.add('is-rotated');
-    cell.style.width = `${state.heightMm}mm`;
-    cell.style.height = `${state.widthMm}mm`;
+    cell.style.width = `${cellH}mm`;
+    cell.style.height = `${cellW}mm`;
   } else {
-    cell.style.width = `${state.widthMm}mm`;
-    cell.style.height = `${state.heightMm}mm`;
+    cell.style.width = `${cellW}mm`;
+    cell.style.height = `${cellH}mm`;
   }
 
-  const clonedLayers = state.layers.map((l) => ({ ...l }));
-  if (override.title || override.desc || override.category) {
+  const baseLayers = snap && Array.isArray(snap.layers) ? snap.layers : state.layers;
+  const clonedLayers = baseLayers.map((l) => ({ ...l }));
+  if (!snap && (override.title || override.desc || override.category)) {
     clonedLayers.forEach((l) => {
       if (l.id === 'category' && override.category) l.text = override.category;
       if (l.id === 'title' && override.title) l.text = override.title;
@@ -2301,7 +2305,7 @@ function buildSheetCell(override, isRotated) {
   const inner = document.createElement('div');
   inner.className = 'a4-cell-inner';
   const stripEl = document.createElement('div');
-  renderStickerCanvas(stripEl, clonedLayers, false);
+  renderStickerCanvas(stripEl, clonedLayers, false, snap);
   inner.appendChild(stripEl);
   cell.appendChild(inner);
   return cell;
@@ -2370,13 +2374,28 @@ function renderA4Sheet() {
   if (state.sheetMode === 'batch') {
     state.batchSkus.forEach((sku) => {
       for (let q = 0; q < sku.qty; q++) {
-        itemsToRender.push({ title: sku.title, desc: sku.desc });
+        itemsToRender.push(sku.snapshot ? { snapshot: sku.snapshot } : { title: sku.title, desc: sku.desc });
       }
     });
     if (!itemsToRender.length) itemsToRender.push({});
   } else if (state.sheetMode === 'mix') {
-    for (let i = 0; i < maxPerSheet; i++) {
-      itemsToRender.push(presetList[i % presetList.length]);
+    const savedDesigns = getSavedDesigns()
+      .map((s) => {
+        try {
+          return JSON.parse(s.snapshot);
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
+    if (savedDesigns.length > 0) {
+      for (let i = 0; i < maxPerSheet; i++) {
+        itemsToRender.push({ snapshot: savedDesigns[i % savedDesigns.length] });
+      }
+    } else {
+      for (let i = 0; i < maxPerSheet; i++) {
+        itemsToRender.push(presetList[i % presetList.length]);
+      }
     }
   } else {
     for (let i = 0; i < maxPerSheet; i++) {
@@ -3254,33 +3273,7 @@ function bindEvents() {
   });
   document.getElementById('resetLayoutBtn').addEventListener('click', () => applyTemplate(state.layoutPreset || state.orientation));
 
-  // Brand Logo Upload & Blank & Industry Packs
-  const renderIndustryPresetChips = () => {
-    const container = document.getElementById('flavourPresets');
-    container.replaceChildren();
-    const list = INDUSTRY_PACKS[state.industryPack] || [];
-    list.forEach((p, idx) => {
-      const btn = document.createElement('button');
-      btn.className = idx === 0 ? 'chip active' : 'chip';
-      btn.textContent = p.label;
-      btn.addEventListener('click', () => {
-        container.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
-        btn.classList.add('active');
-        applyPresetDataToLayers(p);
-        renderAll();
-      });
-      container.appendChild(btn);
-    });
-  };
-  renderIndustryPresetChips();
-
-  document.getElementById('industryPackSelect').addEventListener('change', (e) => {
-    state.industryPack = e.target.value;
-    renderIndustryPresetChips();
-    const firstChip = document.querySelector('#flavourPresets .chip');
-    if (firstChip) firstChip.click();
-  });
-
+  // Brand Logo Upload & Blank Template
   document.getElementById('replaceLogoBtn').addEventListener('click', () => {
     document.getElementById('brandLogoInput').click();
   });
@@ -3967,9 +3960,18 @@ function bindEvents() {
     if (state.sheetMode === 'batch') renderBatchRowsUI();
     renderA4Sheet();
   });
-  document.getElementById('loadPackSkusBtn').addEventListener('click', () => {
-    const packList = INDUSTRY_PACKS[state.industryPack] || [];
-    state.batchSkus = packList.map((p) => ({ title: p.title, desc: p.desc, qty: 3 }));
+  document.getElementById('loadSavedSkusBtn').addEventListener('click', () => {
+    const saved = getSavedDesigns();
+    if (!saved.length) return;
+    state.batchSkus = saved
+      .map((s) => {
+        try {
+          return { title: s.name, desc: 'Saved Design', qty: 4, snapshot: JSON.parse(s.snapshot) };
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
     renderBatchRowsUI();
     renderA4Sheet();
   });

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'sticker-strip-studio-v19';
+const CACHE_NAME = 'sticker-strip-studio-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=19',
-  './app.js?v=19',
+  './styles.css?v=21',
+  './app.js?v=21',
   './manifest.json',
   './assets/app-logo-geometric.jpg?v=2',
   './assets/fssai-logo.png?v=2',

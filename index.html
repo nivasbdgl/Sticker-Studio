@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 
 <body>
@@ -73,22 +73,12 @@
       <!-- Left Panel -->
       <aside class="panel-left no-print">
         <section class="panel-section">
-          <h2>Brand &amp; Starter Pack</h2>
+          <h2>Brand &amp; Template</h2>
           <div class="btn-grid-2">
             <button class="btn-mini primary-mini" id="replaceLogoBtn">Upload Brand Logo</button>
             <button class="btn-mini" id="blankTemplateBtn">Blank Minimal</button>
           </div>
           <input type="file" id="brandLogoInput" accept="image/*" hidden />
-          <div class="field" style="margin-top:4px;">
-            <label for="industryPackSelect">Product Preset Pack</label>
-            <select id="industryPackSelect">
-              <option value="bakery" selected>Bakery &amp; Dessert Jars</option>
-              <option value="cafe">Coffee, Tea &amp; Beverages</option>
-              <option value="skincare">Skincare &amp; Candles</option>
-              <option value="pantry">Gourmet Pantry &amp; Spices</option>
-            </select>
-          </div>
-          <div class="preset-chips" id="flavourPresets"></div>
         </section>
 
         <section class="panel-section">
@@ -379,7 +369,7 @@
               <div class="toolbar-right">
                 <button class="btn-mini" id="importCsvBtn" title="Import CSV with Title, Description, Qty columns">Import .csv</button>
                 <input type="file" id="importCsvInput" accept=".csv,text/csv" hidden />
-                <button class="btn-mini" id="loadPackSkusBtn">Load All Pack SKUs</button>
+                <button class="btn-mini primary-mini" id="loadSavedSkusBtn" title="Load all designs from Save &amp; Reuse Designs">Load Saved Designs</button>
                 <button class="btn-mini" id="addBatchRowBtn">+ Blank SKU</button>
               </div>
             </div>
@@ -648,7 +638,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=21"></script>
 </body>
 
 </html>
