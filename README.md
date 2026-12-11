@@ -1,6 +1,6 @@
 # Sticker Strip Studio
 
-**A browser-based packaging label, sticker strip, and tamper-seal designer with live 3D packaging mockups, 1:1 A4/US Letter print sheet generation, and print-ready SVG / 300 DPI PNG export.**
+**A browser-based packaging label, sticker strip, and tamper-seal designer with 1:1 A4/US Letter print sheet generation and print-ready SVG / 300 DPI PNG export.**
 
 Zero build tools, zero backend, and zero dependencies to install — runs completely in the browser using vanilla HTML, CSS, and JavaScript.
 
@@ -42,23 +42,15 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 - **Scannable Codes:** Built-in **QR Code** generator (custom destination URL) and **Code 128 Barcode** generator (with toggleable human-readable text).
 - **Transparent Badges, Compliance & Packaging Marks:** One-click `+ Badge` pill, `+ 100% Veg`, `+ Non-Veg`, `+ FSSAI Lic.` (official transparent-background FSSAI logo + editable license number), `+ Line` divider, `+ Image` upload, and vector icons/marks (Crown, Vegan/Leaf, Star, Cruelty-Free/Heart, Coffee/Bean, Recyclable, Keep Refrigerated, Fragile, Eggless, Rectangle, Circle) — with proportional icon scaling on corner-drag or size change.
 
-### 4. Live Packaging Mockup Preview
-Preview your exact edited sticker applied in real time to 5 packaging styles:
-- Tiramisu Acrylic Box
-- Square Dessert Tub
-- Gold Foil Tray
-- Round Dome Cup
-- Pastry Handle Box
-
-### 5. Print Sheet Generator (A4 & US Letter)
+### 4. Print Sheet Generator (A4 & US Letter)
 - **Pre-Cut Label Sheet Presets:** Auto-Fit (Custom), Avery 5160 (`66.7 × 25.4 mm`), Oddy ST-12 (`100 × 44 mm`), Square 12-up (`60 × 60 mm`), and Wrap Seal (`140 × 26 mm`).
 - **3 Sheet Modes:**
   - **Repeat Current:** Fill the sheet with your active label.
-  - **Equal Mix (Pack):** Evenly distribute all SKUs from the active starter pack.
-  - **Multi-SKU Batch:** Specify custom quantities per SKU in the batch builder.
-- **Print Shop Controls:** Custom gap & margin (mm), `Max-Pack` 2D orientation optimization (packs rotated vertical columns on the right + bottom strip alongside main labels), `Cut Marks`, `Shadows` toggle (off by default to prevent overlapping shadows in print/PDF), **Auto-Stamp Today's Mfg & Best Before** dates, **Auto-Lot / Batch #** stamping, **CSV Bulk Import** (`Title, Description, Qty`) for Multi-SKU Batch, and **X/Y Printer Calibration** offsets (`-15 mm` to `+15 mm`).
+  - **Equal Mix (Saved):** Evenly distribute all designs from **Save & Reuse Designs** across the sheet (preserving each design's full theme, colors, logo, and layers).
+  - **Custom Qty Mix:** Pick specific saved designs (or **Current Canvas** / custom text overrides) from dropdowns and set exact quantities per design.
+- **Print Shop Controls:** Custom gap & margin (mm), `Max-Pack` 2D orientation optimization (packs rotated vertical columns on the right + bottom strip alongside main labels), `Cut Marks`, `Shadows` toggle (off by default to prevent overlapping shadows in print/PDF), **Auto-Stamp Today's Mfg & Best Before** dates, **Auto-Lot / Batch #** stamping, **CSV Bulk Import** (`Title, Description, Qty`), and **X/Y Printer Calibration** offsets (`-15 mm` to `+15 mm`).
 
-### 6. Exports & Local Persistence
+### 5. Exports & Local Persistence
 - **SVG:** Scalable vector export.
 - **300 DPI PNG:** High-resolution raster export.
 - **Bleed PNG:** 300 DPI PNG with `3 mm` print-shop bleed and crop marks.
@@ -113,14 +105,11 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
    - Use the **Right Panel (Element Inspector)** to fine-tune fonts, Uppercase (`AA`), arched text, QR URLs, barcode values, colors, 6-way edge alignment, exact `X`/`Y`/`W`/`H` millimeter coordinates, or layer locking/ordering.
    - Enable **2mm Safe Zone**, **mm Grid**, and **Fold Guides** in the top canvas toolbar when designing wrap-around box seals.
 
-3. **Preview on Packaging**
-   - Switch to the **Packaging Mockup** tab to inspect how your label looks on boxes, tubs, trays, and cups.
-
-4. **Generate a Print Sheet or Export**
-   - Switch to the **Print Sheet** tab to arrange labels on **A4** or **US Letter** paper, choose Repeat / Equal Mix / Multi-SKU Batch mode (or **Import .csv** for bulk SKUs), toggle **Cut Marks**, optionally enable **Auto-Stamp Today's Mfg & Best Before** and **Lot #**, and click **Print / Save PDF**.
+3. **Generate a Print Sheet or Export**
+   - Switch to the **Print Sheet** tab to arrange labels on **A4** or **US Letter** paper, choose **Repeat Current**, **Equal Mix (Saved)**, or **Custom Qty Mix** (pick each saved design and its exact quantity, or **Import .csv**), toggle **Cut Marks** / **Shadows**, optionally enable **Auto-Stamp Today's Mfg & Best Before** and **Lot #**, and click **Print / Save PDF**.
    - Or use the top-right buttons anytime to download **SVG**, **300 DPI PNG**, or **Bleed PNG** (with 3 mm bleed & crop marks).
 
-5. **Save & Back Up Designs**
+4. **Save & Back Up Designs**
    - Enter a name under **Save & Reuse Designs** and click **Save** to store it in your browser.
    - Use **Export** to save the active design as `.json`, **Export All** to back up your entire saved designs library + current canvas, and **Import** to restore either a single design or a full library backup.
 

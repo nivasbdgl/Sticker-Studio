@@ -331,7 +331,6 @@ const state = {
   panY: 0,
   panMode: false,
   selectedId: 'title',
-  activeMockup: 'acrylic-box',
   pageSize: 'a4',
   sheetMode: 'repeat',
   sheetGapMm: 2,
@@ -2093,93 +2092,7 @@ function toHexColor(str) {
 }
 
 // =====================================================
-// PACKAGING MOCKUP RENDERER
-// =====================================================
-function renderPackagingMockup() {
-  const container = document.getElementById('mockupContainer');
-  container.replaceChildren();
-
-  const stickerSlot = document.createElement('div');
-  stickerSlot.className = 'mockup-sticker-slot';
-  const stickerEl = document.createElement('div');
-  renderStickerCanvas(stickerEl, state.layers, false);
-  stickerSlot.appendChild(stickerEl);
-
-  const caption = document.createElement('div');
-  caption.className = 'mockup-caption';
-
-  if (state.activeMockup === 'acrylic-box') {
-    const pkg = document.createElement('div');
-    pkg.className = 'pkg-acrylic';
-    const lid = document.createElement('div');
-    lid.className = 'pkg-acrylic-lid';
-    lid.appendChild(stickerSlot);
-    const body = document.createElement('div');
-    body.className = 'pkg-acrylic-body';
-    ['pkg-layer-cocoa', 'pkg-layer-cream', 'pkg-layer-sponge', 'pkg-layer-cream', 'pkg-layer-sponge'].forEach((cls) => {
-      const d = document.createElement('div');
-      d.className = cls;
-      body.appendChild(d);
-    });
-    pkg.append(lid, body);
-    caption.textContent = 'Clear Rigid Acrylic Tiramisu Box • Top-Lid Strip';
-    container.append(pkg, caption);
-  } else if (state.activeMockup === 'square-tub') {
-    const pkg = document.createElement('div');
-    pkg.className = 'pkg-square-tub';
-    const lid = document.createElement('div');
-    lid.className = 'pkg-tub-lid';
-    lid.appendChild(stickerSlot);
-    const rim = document.createElement('div');
-    rim.className = 'pkg-tub-rim';
-    const body = document.createElement('div');
-    body.className = 'pkg-tub-body';
-    ['pkg-layer-cocoa', 'pkg-layer-cream', 'pkg-layer-sponge', 'pkg-layer-cream', 'pkg-layer-sponge'].forEach((cls) => {
-      const d = document.createElement('div');
-      d.className = cls;
-      body.appendChild(d);
-    });
-    pkg.append(lid, rim, body);
-    caption.textContent = 'Clear Square Flared Dessert Tub • Top-Lid Placement';
-    container.append(pkg, caption);
-  } else if (state.activeMockup === 'foil-tray') {
-    const pkg = document.createElement('div');
-    pkg.className = 'pkg-foil-tray';
-    const dome = document.createElement('div');
-    dome.className = 'pkg-foil-dome';
-    dome.appendChild(stickerSlot);
-    const base = document.createElement('div');
-    base.className = 'pkg-foil-base';
-    pkg.append(dome, base);
-    caption.textContent = 'Rectangular Gold-Foil Tray with Clear Snap Lid';
-    container.append(pkg, caption);
-  } else if (state.activeMockup === 'box') {
-    const pkg = document.createElement('div');
-    pkg.className = 'pkg-box';
-    const handle = document.createElement('div');
-    handle.className = 'pkg-box-handle';
-    const body = document.createElement('div');
-    body.className = 'pkg-box-body';
-    body.appendChild(stickerSlot);
-    pkg.append(handle, body);
-    caption.textContent = 'Gable-Top Pastry Handle Box • Front Seal Placement';
-    container.append(pkg, caption);
-  } else {
-    const pkg = document.createElement('div');
-    pkg.className = 'pkg-cup';
-    const dome = document.createElement('div');
-    dome.className = 'pkg-cup-dome';
-    dome.appendChild(stickerSlot);
-    const base = document.createElement('div');
-    base.className = 'pkg-cup-base';
-    pkg.append(dome, base);
-    caption.textContent = 'Round Ribbed Gold-Foil Cup with Clear Dome Lid';
-    container.append(pkg, caption);
-  }
-}
-
-// =====================================================
-// PRINT SHEET (Repeat, Equal Mix, or Multi-SKU Batch)
+// PRINT SHEET (Repeat, Equal Mix, or Custom Qty Mix)
 // =====================================================
 function renderBatchRowsUI() {
   const availContainer = document.getElementById('batchAvailableChips');
@@ -2212,27 +2125,77 @@ function renderBatchRowsUI() {
 
   const container = document.getElementById('batchRows');
   container.replaceChildren();
+  const savedList = getSavedDesigns();
+
   state.batchSkus.forEach((sku, idx) => {
     const row = document.createElement('div');
     row.className = 'batch-row';
 
-    const titleIn = document.createElement('input');
-    titleIn.value = sku.title;
-    titleIn.placeholder = 'Product Name';
-    titleIn.addEventListener('input', (e) => {
-      sku.title = e.target.value;
+    const designSel = document.createElement('select');
+    const curOpt = document.createElement('option');
+    curOpt.value = '__current__';
+    curOpt.textContent = 'Current Canvas';
+    designSel.appendChild(curOpt);
+
+    savedList.forEach((s) => {
+      const opt = document.createElement('option');
+      opt.value = `saved:${s.name}`;
+      opt.textContent = `★ ${s.name}`;
+      designSel.appendChild(opt);
+    });
+
+    const customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = 'Custom Text Override';
+    designSel.appendChild(customOpt);
+
+    if (sku.sourceKey) {
+      designSel.value = sku.sourceKey;
+    } else if (sku.snapshot) {
+      const match = savedList.find((s) => s.name === sku.title);
+      designSel.value = match ? `saved:${match.name}` : '__current__';
+    } else {
+      designSel.value = '__custom__';
+    }
+
+    designSel.addEventListener('change', (e) => {
+      const val = e.target.value;
+      sku.sourceKey = val;
+      if (val === '__current__') {
+        sku.title = 'Current Canvas';
+        sku.desc = 'Active Canvas Design';
+        sku.snapshot = JSON.parse(snapshotState());
+      } else if (val.startsWith('saved:')) {
+        const name = val.slice(6);
+        const found = savedList.find((s) => s.name === name);
+        if (found) {
+          try {
+            sku.title = found.name;
+            sku.desc = '★ Full Saved Design';
+            sku.snapshot = JSON.parse(found.snapshot);
+          } catch {
+            // ignore
+          }
+        }
+      } else {
+        delete sku.snapshot;
+        if (!sku.title || sku.title === 'Current Canvas') sku.title = 'Product Name';
+        if (!sku.desc || sku.desc === 'Active Canvas Design' || sku.desc === '★ Full Saved Design') sku.desc = '';
+      }
+      renderBatchRowsUI();
       renderA4Sheet();
     });
 
     const descIn = document.createElement('input');
-    descIn.value = sku.snapshot ? '★ Full Saved Design' : sku.desc;
-    descIn.placeholder = 'Description / Flavour';
     if (sku.snapshot) {
+      descIn.value = sku.sourceKey === '__current__' ? 'Active Canvas Design' : '★ Full Saved Design';
       descIn.readOnly = true;
-      descIn.title = 'Uses all layers, colors & logo from this saved design';
+      descIn.title = 'Uses all layers, colors & logo from this design';
     } else {
+      descIn.value = sku.title || '';
+      descIn.placeholder = 'Custom Title';
       descIn.addEventListener('input', (e) => {
-        sku.desc = e.target.value;
+        sku.title = e.target.value;
         renderA4Sheet();
       });
     }
@@ -2242,6 +2205,7 @@ function renderBatchRowsUI() {
     qtyIn.min = '1';
     qtyIn.max = '60';
     qtyIn.value = sku.qty;
+    qtyIn.title = 'Quantity';
     qtyIn.addEventListener('input', (e) => {
       sku.qty = Math.max(1, Number(e.target.value) || 1);
       renderA4Sheet();
@@ -2256,7 +2220,7 @@ function renderBatchRowsUI() {
       renderA4Sheet();
     });
 
-    row.append(titleIn, descIn, qtyIn, delBtn);
+    row.append(designSel, descIn, qtyIn, delBtn);
     container.appendChild(row);
   });
 }
@@ -2476,7 +2440,6 @@ function renderAll(opts = {}) {
   document.getElementById('canvasMetaReadout').textContent = `${state.widthMm} × ${state.heightMm} mm`;
   renderLayersList();
   renderInspector();
-  renderPackagingMockup();
   renderA4Sheet();
   if (!opts.skipHistory) pushHistory();
 }
@@ -2512,18 +2475,48 @@ function renderSavedDesignsList() {
   list.forEach((item, idx) => {
     const row = document.createElement('div');
     row.className = 'saved-design-item';
+    if (state.activeSavedName && state.activeSavedName === item.name) {
+      row.classList.add('active');
+    }
+
     const titleSpan = document.createElement('span');
     titleSpan.textContent = item.name;
+    titleSpan.title = 'Click to load onto canvas';
     titleSpan.addEventListener('click', () => {
+      state.activeSavedName = item.name;
+      document.getElementById('designNameInput').value = item.name;
       restoreSnapshot(item.snapshot);
       pushHistory();
+      renderSavedDesignsList();
     });
+
+    const updateBtn = document.createElement('button');
+    updateBtn.className = 'saved-update-btn';
+    updateBtn.type = 'button';
+    updateBtn.textContent = '↻';
+    updateBtn.title = `Update "${item.name}" with current canvas`;
+    updateBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const designs = getSavedDesigns();
+      if (designs[idx]) {
+        designs[idx] = { ...designs[idx], snapshot: snapshotState(), savedAt: Date.now() };
+        state.activeSavedName = designs[idx].name;
+        setSavedDesigns(designs);
+        renderA4Sheet();
+      }
+    });
+
     const delBtn = document.createElement('button');
+    delBtn.type = 'button';
     delBtn.textContent = '✕';
-    delBtn.addEventListener('click', () => {
+    delBtn.title = `Delete "${item.name}"`;
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.activeSavedName === item.name) state.activeSavedName = null;
       setSavedDesigns(getSavedDesigns().filter((_, i) => i !== idx));
     });
-    row.append(titleSpan, delBtn);
+
+    row.append(titleSpan, updateBtn, delBtn);
     container.appendChild(row);
   });
 }
@@ -2728,7 +2721,6 @@ function setupCanvasPointerEvents() {
     document.getElementById('snapGuideH').classList.remove('visible');
     if (didMove) {
       pushHistory();
-      renderPackagingMockup();
       renderA4Sheet();
     }
   });
@@ -3246,20 +3238,8 @@ function bindEvents() {
       btn.classList.add('active');
       const target = btn.dataset.tab;
       document.getElementById('editorView').classList.toggle('active', target === 'editor');
-      document.getElementById('mockupView').classList.toggle('active', target === 'mockup');
       document.getElementById('sheetView').classList.toggle('active', target === 'sheet');
-      document.body.classList.toggle('mode-mockup', target === 'mockup');
       document.body.classList.toggle('mode-sheet', target === 'sheet');
-    });
-  });
-
-  // Mockup switcher
-  document.querySelectorAll('#mockupSwitcher .zoom-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#mockupSwitcher .zoom-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.activeMockup = btn.dataset.mockup;
-      renderPackagingMockup();
     });
   });
 
@@ -3378,11 +3358,19 @@ function bindEvents() {
   document.getElementById('saveDesignBtn').addEventListener('click', () => {
     const input = document.getElementById('designNameInput');
     const titleLayer = state.layers.find((l) => l.id === 'title');
-    const name = input.value.trim() || (titleLayer ? titleLayer.text : 'Untitled Sticker');
+    const name = input.value.trim() || state.activeSavedName || (titleLayer ? titleLayer.text : 'Untitled Sticker');
     const list = getSavedDesigns();
-    list.unshift({ name, snapshot: snapshotState(), savedAt: Date.now() });
-    setSavedDesigns(list.slice(0, 20));
+    const existingIdx = list.findIndex((d) => d.name.toLowerCase() === name.toLowerCase());
+    if (existingIdx >= 0) {
+      list[existingIdx] = { name: list[existingIdx].name, snapshot: snapshotState(), savedAt: Date.now() };
+      state.activeSavedName = list[existingIdx].name;
+    } else {
+      list.unshift({ name, snapshot: snapshotState(), savedAt: Date.now() });
+      state.activeSavedName = name;
+    }
+    setSavedDesigns(list.slice(0, 50));
     input.value = '';
+    renderA4Sheet();
   });
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const blob = new Blob([snapshotState()], { type: 'application/json' });
@@ -3719,7 +3707,6 @@ function bindEvents() {
     if (!l) return;
     l.text = e.target.value;
     renderStickerCanvas(document.getElementById('stickerCanvas'), state.layers, true);
-    renderPackagingMockup();
     renderA4Sheet();
     pushHistory();
   });
@@ -3957,7 +3944,21 @@ function bindEvents() {
   document.getElementById('sheetModeSelect').addEventListener('change', (e) => {
     state.sheetMode = e.target.value;
     document.getElementById('batchDrawer').hidden = state.sheetMode !== 'batch';
-    if (state.sheetMode === 'batch') renderBatchRowsUI();
+    if (state.sheetMode === 'batch') {
+      const saved = getSavedDesigns();
+      if (saved.length > 0 && state.batchSkus.every((s) => !s.snapshot)) {
+        state.batchSkus = saved
+          .map((s) => {
+            try {
+              return { title: s.name, desc: '★ Full Saved Design', qty: 3, sourceKey: `saved:${s.name}`, snapshot: JSON.parse(s.snapshot) };
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean);
+      }
+      renderBatchRowsUI();
+    }
     renderA4Sheet();
   });
   document.getElementById('loadSavedSkusBtn').addEventListener('click', () => {
@@ -3966,7 +3967,7 @@ function bindEvents() {
     state.batchSkus = saved
       .map((s) => {
         try {
-          return { title: s.name, desc: 'Saved Design', qty: 4, snapshot: JSON.parse(s.snapshot) };
+          return { title: s.name, desc: '★ Full Saved Design', qty: 4, sourceKey: `saved:${s.name}`, snapshot: JSON.parse(s.snapshot) };
         } catch {
           return null;
         }
@@ -3976,7 +3977,17 @@ function bindEvents() {
     renderA4Sheet();
   });
   document.getElementById('addBatchRowBtn').addEventListener('click', () => {
-    state.batchSkus.push({ title: 'New Flavour', desc: 'Flavour notes here', qty: 3 });
+    const saved = getSavedDesigns();
+    if (saved.length > 0) {
+      const first = saved[0];
+      try {
+        state.batchSkus.push({ title: first.name, desc: '★ Full Saved Design', qty: 3, sourceKey: `saved:${first.name}`, snapshot: JSON.parse(first.snapshot) });
+      } catch {
+        state.batchSkus.push({ title: 'Current Canvas', desc: 'Active Canvas Design', qty: 3, sourceKey: '__current__', snapshot: JSON.parse(snapshotState()) });
+      }
+    } else {
+      state.batchSkus.push({ title: 'Current Canvas', desc: 'Active Canvas Design', qty: 3, sourceKey: '__current__', snapshot: JSON.parse(snapshotState()) });
+    }
     renderBatchRowsUI();
     renderA4Sheet();
   });
