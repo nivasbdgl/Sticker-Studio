@@ -1678,6 +1678,13 @@ function renderLayerContent(layer) {
       tp.setAttribute('startOffset', '50%');
       tp.textContent = layer.uppercase ? (layer.text || '').toUpperCase() : layer.text;
       textEl.appendChild(tp);
+      if (layer.textShadow) {
+        const sx = layer.textShadowX ?? 0.4;
+        const sy = layer.textShadowY ?? 0.4;
+        const sb = layer.textShadowBlur ?? 0.6;
+        const sc = layer.textShadowColor || '#000000';
+        textEl.style.filter = `drop-shadow(${sx}mm ${sy}mm ${sb}mm ${sc})`;
+      }
       svg.appendChild(textEl);
       wrap.appendChild(svg);
     } else {
@@ -1692,6 +1699,13 @@ function renderLayerContent(layer) {
       wrap.style.letterSpacing = `${layer.letterSpacing || 0}em`;
       wrap.style.lineHeight = layer.lineHeight || 1.2;
       wrap.style.textTransform = layer.uppercase ? 'uppercase' : 'none';
+      if (layer.textShadow) {
+        const sx = layer.textShadowX ?? 0.4;
+        const sy = layer.textShadowY ?? 0.4;
+        const sb = layer.textShadowBlur ?? 0.6;
+        const sc = layer.textShadowColor || '#000000';
+        wrap.style.textShadow = `${sx}mm ${sy}mm ${sb}mm ${sc}`;
+      }
       wrap.textContent = layer.text;
     }
   } else if (layer.type === 'barcode') {
@@ -1730,10 +1744,12 @@ function renderLayerContent(layer) {
   } else if (layer.type === 'veg' || layer.type === 'nonveg') {
     const isNonVeg = layer.type === 'nonveg';
     const col = isNonVeg ? '#9b2c1a' : '#138808';
+    const fontSize = layer.fontSize || 4.8;
+    const iconMm = Math.max(1.6, Math.round(fontSize * 0.52 * 10) / 10);
     const veg = document.createElement('div');
     veg.className = 'layer-veg-wrap';
     veg.style.fontFamily = layer.fontFamily || "'DM Sans', sans-serif";
-    veg.style.fontSize = `${layer.fontSize}pt`;
+    veg.style.fontSize = `${fontSize}pt`;
     veg.style.color = layer.color;
 
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -1741,6 +1757,8 @@ function renderLayerContent(layer) {
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('class', 'veg-icon-svg');
     svg.setAttribute('aria-hidden', 'true');
+    svg.style.width = `${iconMm}mm`;
+    svg.style.height = `${iconMm}mm`;
 
     const rect = document.createElementNS(svgNS, 'rect');
     rect.setAttribute('x', '1.5');
@@ -1748,7 +1766,7 @@ function renderLayerContent(layer) {
     rect.setAttribute('width', '21');
     rect.setAttribute('height', '21');
     rect.setAttribute('rx', '3');
-    rect.setAttribute('fill', '#ffffff');
+    rect.setAttribute('fill', 'none');
     rect.setAttribute('stroke', col);
     rect.setAttribute('stroke-width', '2.5');
     svg.appendChild(rect);
@@ -1772,15 +1790,18 @@ function renderLayerContent(layer) {
     veg.append(svg, txt);
     wrap.appendChild(veg);
   } else if (layer.type === 'fssai') {
+    const fontSize = layer.fontSize || 4.5;
+    const iconH = Math.max(2.2, Math.round(fontSize * 0.85 * 10) / 10);
     const fssai = document.createElement('div');
     fssai.className = 'layer-fssai-wrap';
     fssai.style.fontFamily = layer.fontFamily || "'DM Sans', sans-serif";
-    fssai.style.fontSize = `${layer.fontSize || 4.8}pt`;
+    fssai.style.fontSize = `${fontSize}pt`;
     fssai.style.color = layer.color;
     const img = document.createElement('img');
-    img.src = 'assets/fssai-logo.png';
+    img.src = 'assets/fssai-logo.png?v=2';
     img.alt = 'FSSAI';
     img.className = 'fssai-icon-img';
+    img.style.height = `${iconH}mm`;
     const txt = document.createElement('span');
     txt.textContent = layer.text || 'Lic. No. 12345678901234';
     fssai.append(img, txt);
@@ -2013,6 +2034,13 @@ function renderInspector() {
     document.getElementById('inspTextCurve').value = layer.curve || 0;
     document.getElementById('inspCurveVal').textContent = layer.curve || 0;
     document.getElementById('inspUppercase').checked = Boolean(layer.uppercase);
+    const hasShadow = Boolean(layer.textShadow);
+    document.getElementById('inspTextShadow').checked = hasShadow;
+    document.getElementById('inspTextShadowControls').hidden = !hasShadow;
+    document.getElementById('inspTextShadowColor').value = toHexColor(layer.textShadowColor || '#000000');
+    document.getElementById('inspTextShadowBlur').value = layer.textShadowBlur ?? 0.6;
+    document.getElementById('inspTextShadowX').value = layer.textShadowX ?? 0.4;
+    document.getElementById('inspTextShadowY').value = layer.textShadowY ?? 0.4;
   }
 
   if (layer.type === 'barcode') {
@@ -2657,7 +2685,8 @@ function setupCanvasPointerEvents() {
       const nx = newCx - nw / 2;
       const ny = newCy - nh / 2;
 
-      if (layer.type === 'text' && (handle === 'nw' || handle === 'ne' || handle === 'sw' || handle === 'se')) {
+      const scalableTypes = ['text', 'pill', 'veg', 'nonveg', 'fssai'];
+      if (scalableTypes.includes(layer.type) && (handle === 'nw' || handle === 'ne' || handle === 'sw' || handle === 'se')) {
         const scale = nw / Math.max(1, origW);
         layer.fontSize = Math.round(Math.max(4, Math.min(36, origFontSize * scale)) * 2) / 2;
       }
@@ -2754,25 +2783,28 @@ function downloadSvg() {
         `<g opacity="${op}"${tf}><rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="0.9" fill="${l.bgColor}"/><text x="${cx}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="600" text-anchor="middle" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
       );
     } else if (l.type === 'veg' || l.type === 'nonveg') {
-      const fontMm = ((l.fontSize || 4.8) * 25.4) / 72;
+      const fontPt = l.fontSize || 4.8;
+      const fontMm = (fontPt * 25.4) / 72;
+      const boxMm = Math.max(1.6, Math.round(fontPt * 0.52 * 10) / 10);
+      const bx = l.x;
+      const by = l.y + (l.h - boxMm) / 2;
       if (l.type === 'nonveg') {
-        const bx = l.x;
-        const by = l.y + (l.h - 2.4) / 2;
         parts.push(
-          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="2.4" height="2.4" rx="0.3" fill="#fff" stroke="#9b2c1a" stroke-width="0.3"/><polygon points="${bx + 1.2},${by + 0.55} ${bx + 1.88},${by + 1.85} ${bx + 0.52},${by + 1.85}" fill="#9b2c1a"/><text x="${l.x + 3.3}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
+          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="${boxMm}" height="${boxMm}" rx="${boxMm * 0.125}" fill="none" stroke="#9b2c1a" stroke-width="${boxMm * 0.11}"/><polygon points="${bx + boxMm * 0.5},${by + boxMm * 0.25} ${bx + boxMm * 0.76},${by + boxMm * 0.73} ${bx + boxMm * 0.24},${by + boxMm * 0.73}" fill="#9b2c1a"/><text x="${l.x + boxMm + 0.9}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
         );
       } else {
         parts.push(
-          `<g opacity="${op}"${tf}><rect x="${l.x}" y="${l.y + (l.h - 2.4) / 2}" width="2.4" height="2.4" rx="0.3" fill="#fff" stroke="#138808" stroke-width="0.3"/><circle cx="${l.x + 1.2}" cy="${cy}" r="0.6" fill="#138808"/><text x="${l.x + 3.3}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
+          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="${boxMm}" height="${boxMm}" rx="${boxMm * 0.125}" fill="none" stroke="#138808" stroke-width="${boxMm * 0.11}"/><circle cx="${bx + boxMm * 0.5}" cy="${cy}" r="${boxMm * 0.23}" fill="#138808"/><text x="${l.x + boxMm + 0.9}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
         );
       }
     } else if (l.type === 'fssai') {
-      const fontMm = ((l.fontSize || 4.8) * 25.4) / 72;
-      const iconW = 7.6;
-      const iconH = 3.8;
+      const fontPt = l.fontSize || 4.5;
+      const fontMm = (fontPt * 25.4) / 72;
+      const iconH = Math.max(2.2, Math.round(fontPt * 0.85 * 10) / 10);
+      const iconW = iconH * 2;
       const iconY = l.y + (l.h - iconH) / 2;
       parts.push(
-        `<g opacity="${op}"${tf}><image href="assets/fssai-logo.png" x="${l.x}" y="${iconY}" width="${iconW}" height="${iconH}" preserveAspectRatio="xMidYMid meet"/><text x="${l.x + iconW + 1.1}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="600" dominant-baseline="central">${escapeXml(l.text || 'Lic. No. 12345678901234')}</text></g>`
+        `<g opacity="${op}"${tf}><image href="assets/fssai-logo.png?v=2" x="${l.x}" y="${iconY}" width="${iconW}" height="${iconH}" preserveAspectRatio="xMidYMid meet"/><text x="${l.x + iconW + 1.1}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="600" dominant-baseline="central">${escapeXml(l.text || 'Lic. No. 12345678901234')}</text></g>`
       );
     } else if (l.type === 'shape') {
       if (l.shape === 'box' || l.shape === 'circle') {
@@ -2795,7 +2827,10 @@ function downloadSvg() {
       const ax = l.align === 'left' ? l.x : l.align === 'right' ? l.x + l.w : cx;
       const rawText = l.uppercase ? (l.text || '').toUpperCase() : (l.text || '');
       const lines = rawText.split('\n');
-      parts.push(`<g opacity="${op}"${tf}>`);
+      const shadowStyle = l.textShadow
+        ? ` style="filter: drop-shadow(${l.textShadowX ?? 0.4}mm ${l.textShadowY ?? 0.4}mm ${l.textShadowBlur ?? 0.6}mm ${l.textShadowColor || '#000000'});"`
+        : '';
+      parts.push(`<g opacity="${op}"${tf}${shadowStyle}>`);
       lines.forEach((line, idx) => {
         const ly = l.y + fontMm + idx * fontMm * (l.lineHeight || 1.2);
         parts.push(
@@ -3047,38 +3082,40 @@ async function downloadHighResPng(withBleed = false) {
       ctx.textBaseline = 'middle';
       ctx.fillText(layer.text, lx + lw / 2, ly + lh / 2, lw - 2 * pxPerMm);
     } else if (layer.type === 'veg' || layer.type === 'nonveg') {
-      const boxSize = 2.4 * pxPerMm;
+      const fontPt = layer.fontSize || 4.8;
+      const boxMm = Math.max(1.6, Math.round(fontPt * 0.52 * 10) / 10);
+      const boxSize = boxMm * pxPerMm;
       const boxTop = ly + (lh - boxSize) / 2;
       const isNonVeg = layer.type === 'nonveg';
       const strokeCol = isNonVeg ? '#9b2c1a' : '#138808';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(lx, boxTop, boxSize, boxSize);
       ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 0.3 * pxPerMm;
+      ctx.lineWidth = boxSize * 0.11;
       ctx.strokeRect(lx, boxTop, boxSize, boxSize);
       ctx.fillStyle = strokeCol;
       if (isNonVeg) {
         ctx.beginPath();
-        ctx.moveTo(lx + boxSize / 2, boxTop + boxSize * 0.22);
-        ctx.lineTo(lx + boxSize * 0.78, boxTop + boxSize * 0.78);
-        ctx.lineTo(lx + boxSize * 0.22, boxTop + boxSize * 0.78);
+        ctx.moveTo(lx + boxSize / 2, boxTop + boxSize * 0.25);
+        ctx.lineTo(lx + boxSize * 0.76, boxTop + boxSize * 0.73);
+        ctx.lineTo(lx + boxSize * 0.24, boxTop + boxSize * 0.73);
         ctx.closePath();
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.arc(lx + boxSize / 2, ly + lh / 2, 0.6 * pxPerMm, 0, Math.PI * 2);
+        ctx.arc(lx + boxSize / 2, ly + lh / 2, boxSize * 0.23, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.font = `700 ${ptToPx(layer.fontSize)}px ${layer.fontFamily}`;
+      ctx.font = `700 ${ptToPx(fontPt)}px ${layer.fontFamily || "'DM Sans', sans-serif"}`;
       ctx.fillStyle = layer.color;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(layer.text || (isNonVeg ? 'NON-VEG' : '100% VEG'), lx + boxSize + 0.9 * pxPerMm, ly + lh / 2);
     } else if (layer.type === 'fssai') {
-      const iconH = 3.8 * pxPerMm;
-      let iconW = 7.6 * pxPerMm;
+      const fontPt = layer.fontSize || 4.5;
+      const iconMm = Math.max(2.2, Math.round(fontPt * 0.85 * 10) / 10);
+      const iconH = iconMm * pxPerMm;
+      let iconW = iconH * 2;
       try {
-        const fssaiImg = await loadImage('assets/fssai-logo.png');
+        const fssaiImg = await loadImage('assets/fssai-logo.png?v=2');
         if (fssaiImg.naturalWidth && fssaiImg.naturalHeight) {
           iconW = (fssaiImg.naturalWidth / fssaiImg.naturalHeight) * iconH;
         }
@@ -3087,7 +3124,7 @@ async function downloadHighResPng(withBleed = false) {
       } catch {
         // ignore
       }
-      ctx.font = `600 ${ptToPx(layer.fontSize || 4.8)}px ${layer.fontFamily || "'DM Sans', sans-serif"}`;
+      ctx.font = `600 ${ptToPx(fontPt)}px ${layer.fontFamily || "'DM Sans', sans-serif"}`;
       ctx.fillStyle = layer.color;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -3097,6 +3134,12 @@ async function downloadHighResPng(withBleed = false) {
       const txtVal = layer.uppercase ? (layer.text || '').toUpperCase() : (layer.text || '');
       ctx.font = `${layer.fontStyle || 'normal'} ${layer.fontWeight || '500'} ${fontPx}px ${layer.fontFamily}`;
       ctx.fillStyle = layer.color;
+      if (layer.textShadow) {
+        ctx.shadowColor = layer.textShadowColor || '#000000';
+        ctx.shadowBlur = (layer.textShadowBlur ?? 0.6) * pxPerMm;
+        ctx.shadowOffsetX = (layer.textShadowX ?? 0.4) * pxPerMm;
+        ctx.shadowOffsetY = (layer.textShadowY ?? 0.4) * pxPerMm;
+      }
       if (layer.textDirection === 'vertical') {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -3357,6 +3400,22 @@ function bindEvents() {
     a.click();
     URL.revokeObjectURL(url);
   });
+  document.getElementById('exportAllJsonBtn').addEventListener('click', () => {
+    const payload = {
+      type: 'sticker-studio-library',
+      version: 1,
+      exportedAt: Date.now(),
+      current: JSON.parse(snapshotState()),
+      designs: getSavedDesigns(),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sticker-studio-library-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
   document.getElementById('importJsonBtn').addEventListener('click', () => {
     document.getElementById('importJsonInput').click();
   });
@@ -3366,8 +3425,35 @@ function bindEvents() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        restoreSnapshot(reader.result);
-        pushHistory();
+        const parsed = JSON.parse(reader.result);
+        if (parsed && parsed.type === 'sticker-studio-library' && Array.isArray(parsed.designs)) {
+          const existing = getSavedDesigns();
+          const merged = [...existing];
+          parsed.designs.forEach((item) => {
+            if (!item || !item.name || !item.snapshot) return;
+            const idx = merged.findIndex((d) => d.name === item.name);
+            if (idx >= 0) merged[idx] = item;
+            else merged.push(item);
+          });
+          setSavedDesigns(merged.slice(0, 50));
+          if (parsed.current) {
+            restoreSnapshot(JSON.stringify(parsed.current));
+            pushHistory();
+          }
+        } else if (Array.isArray(parsed)) {
+          const existing = getSavedDesigns();
+          const merged = [...existing];
+          parsed.forEach((item) => {
+            if (!item || !item.name || !item.snapshot) return;
+            const idx = merged.findIndex((d) => d.name === item.name);
+            if (idx >= 0) merged[idx] = item;
+            else merged.push(item);
+          });
+          setSavedDesigns(merged.slice(0, 50));
+        } else {
+          restoreSnapshot(reader.result);
+          pushHistory();
+        }
       } catch {
         // invalid json
       }
@@ -3665,6 +3751,23 @@ function bindEvents() {
     l.uppercase = e.target.checked;
     renderAll();
   });
+  document.getElementById('inspTextShadow').addEventListener('change', (e) => {
+    const l = getSel();
+    if (!l) return;
+    l.textShadow = e.target.checked;
+    if (l.textShadow) {
+      if (!l.textShadowColor) l.textShadowColor = '#000000';
+      if (l.textShadowBlur == null) l.textShadowBlur = 0.6;
+      if (l.textShadowX == null) l.textShadowX = 0.4;
+      if (l.textShadowY == null) l.textShadowY = 0.4;
+    }
+    document.getElementById('inspTextShadowControls').hidden = !l.textShadow;
+    renderAll();
+  });
+  document.getElementById('inspTextShadowColor').addEventListener('input', (e) => { const l = getSel(); if (l) { l.textShadowColor = e.target.value; renderAll(); } });
+  document.getElementById('inspTextShadowBlur').addEventListener('input', (e) => { const l = getSel(); if (l) { l.textShadowBlur = Math.max(0, Number(e.target.value) || 0); renderAll(); } });
+  document.getElementById('inspTextShadowX').addEventListener('input', (e) => { const l = getSel(); if (l) { l.textShadowX = Number(e.target.value) || 0; renderAll(); } });
+  document.getElementById('inspTextShadowY').addEventListener('input', (e) => { const l = getSel(); if (l) { l.textShadowY = Number(e.target.value) || 0; renderAll(); } });
   document.getElementById('inspBarcodeVal').addEventListener('input', (e) => { const l = getSel(); if (l) { l.text = e.target.value; renderAll(); } });
   document.getElementById('inspBarcodeText').addEventListener('change', (e) => { const l = getSel(); if (l) { l.showText = e.target.checked; renderAll(); } });
   document.getElementById('inspBgColor').addEventListener('input', (e) => { const l = getSel(); if (l) { l.bgColor = e.target.value; renderAll(); } });

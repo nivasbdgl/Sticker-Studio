@@ -1247,6 +1247,16 @@ body {
   border-bottom: none;
 }
 
+.insp-shadow-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+}
+
 /* A4 Print Sheet View */
 .sheet-toolbar {
   background: rgba(255, 255, 255, 0.92);

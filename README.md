@@ -26,8 +26,9 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 
 ### 1. Precision Canvas Editor
 - **6 Standard Business Layouts:** One-click templates for **Horizontal Strip (`105 × 32 mm`)**, **Vertical Seal (`34 × 105 mm`)**, **Square Jar (`60 × 60 mm`)**, **Round Seal (`50 × 50 mm`)**, **SKU / Barcode (`100 × 44 mm`)**, and **Wrap Seal (`140 × 26 mm`)** — plus custom dimensions from `20 mm` up to `190 mm`.
-- **Smart Snapping & Guides:** Toggleable `2mm Safe Zone` overlay, `mm Grid` (1 mm / 5 mm), adjustable dual `Fold Guides` (for wrap-around/lid-to-side seals), and `Smart Snap` alignment to canvas edges and centerlines.
-- **Full Layer Management & Alignment:** Reorder layers, lock/unlock, hide/show, copy/paste/duplicate, delete, quick 6-way edge alignment (`Left`, `Center`, `Right`, `Top`, `Middle`, `Bottom`), opacity (`10%–100%`), and rotation (`-180°` to `180°`).
+- **Smart Snapping & Dynamic Fold Guides:** Toggleable `2mm Safe Zone` overlay, `mm Grid` (1 mm / 5 mm), dynamic `Fold Guides` (add `+ Fold`, remove `×`, or drag directly on canvas for wrap-around seals), and `Smart Snap` alignment to canvas edges and centerlines.
+- **Context-Aware Element Inspector:** Dynamically shows only the controls relevant to the selected element (Text, Badge, Veg/Non-Veg, FSSAI, Line Color, Shape, QR, Barcode, or Image), plus 6-way edge alignment (`Left`, `Center`, `Right`, `Top`, `Middle`, `Bottom`), layer lock/hide/duplicate/reorder, opacity (`10%–100%`), and rotation (`-180°` to `180°`).
+- **Mobile-Friendly Studio:** Responsive canvas-first layout on phones and tablets with a **Tools & Theme / Inspector / Full Canvas** switcher, touch-friendly drag/resize/rotate handles, and automatic fit-to-screen zoom.
 - **Undo / Redo History:** Full undo/redo support across canvas edits.
 
 ### 2. Brand, Presets & Themes
@@ -41,9 +42,9 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 - **Custom Brand Logo:** Upload your own logo and optionally frame it in a circular medallion or flip it horizontally/vertically.
 
 ### 3. Rich Design Elements
-- **Typography:** 7 curated Google Fonts (`Cormorant Garamond`, `Playfair Display`, `Cinzel`, `Great Vibes`, `Lora`, `DM Sans`, `Poppins`), auto-fit text sizing, Uppercase (`AA`) toggle, letter spacing, line height, horizontal/vertical text direction, and curved/arched text (`-80°` to `80°`).
+- **Typography & Text Shadow:** 7 curated Google Fonts (`Cormorant Garamond`, `Playfair Display`, `Cinzel`, `Great Vibes`, `Lora`, `DM Sans`, `Poppins`), auto-fit text sizing, Uppercase (`AA`) toggle, letter spacing, line height, horizontal/vertical text direction, curved/arched text (`-80°` to `80°`), and customizable **Text Shadow** (color, blur, X/Y offset) across canvas, SVG, and 300 DPI PNG exports.
 - **Scannable Codes:** Built-in **QR Code** generator (custom destination URL) and **Code 128 Barcode** generator (with toggleable human-readable text).
-- **Badges, Compliance & Packaging Marks:** One-click `+ Badge` pill, `+ 100% Veg`, `+ Non-Veg`, `+ Line` divider, `+ Image` upload, and vector icons/marks (Crown, Vegan/Leaf, Star, Cruelty-Free/Heart, Coffee/Bean, Recyclable, Keep Refrigerated, Fragile, Eggless, Rectangle, Circle).
+- **Transparent Badges, Compliance & Packaging Marks:** One-click `+ Badge` pill, `+ 100% Veg`, `+ Non-Veg`, `+ FSSAI Lic.` (official transparent-background FSSAI logo + editable license number), `+ Line` divider, `+ Image` upload, and vector icons/marks (Crown, Vegan/Leaf, Star, Cruelty-Free/Heart, Coffee/Bean, Recyclable, Keep Refrigerated, Fragile, Eggless, Rectangle, Circle) — with proportional icon scaling on corner-drag or size change.
 
 ### 4. Live Packaging Mockup Preview
 Preview your exact edited sticker applied in real time to 5 packaging styles:
@@ -59,15 +60,15 @@ Preview your exact edited sticker applied in real time to 5 packaging styles:
   - **Repeat Current:** Fill the sheet with your active label.
   - **Equal Mix (Pack):** Evenly distribute all SKUs from the active starter pack.
   - **Multi-SKU Batch:** Specify custom quantities per SKU in the batch builder.
-- **Print Shop Controls:** Custom gap & margin (mm), `Max-Pack` orientation optimization, `Cut Marks`, **Auto-Stamp Today's Mfg & Best Before** dates, **Auto-Lot / Batch #** stamping, **CSV Bulk Import** (`Title, Description, Qty`) for Multi-SKU Batch, and **X/Y Printer Calibration** offsets (`-15 mm` to `+15 mm`).
+- **Print Shop Controls:** Custom gap & margin (mm), `Max-Pack` 2D orientation optimization (packs rotated vertical columns on the right + bottom strip alongside main labels), `Cut Marks`, `Shadows` toggle (off by default to prevent overlapping shadows in print/PDF), **Auto-Stamp Today's Mfg & Best Before** dates, **Auto-Lot / Batch #** stamping, **CSV Bulk Import** (`Title, Description, Qty`) for Multi-SKU Batch, and **X/Y Printer Calibration** offsets (`-15 mm` to `+15 mm`).
 
 ### 6. Exports & Local Persistence
 - **SVG:** Scalable vector export.
 - **300 DPI PNG:** High-resolution raster export.
 - **Bleed PNG:** 300 DPI PNG with `3 mm` print-shop bleed and crop marks.
-- **Print / Save PDF:** Browser print stylesheet formatted for 1:1 A4/Letter output.
-- **Save & Reuse:** Auto-saves your workspace to `localStorage`, lets you save named designs locally, and supports `.json` export/import for sharing or backup.
-- **Offline PWA Support:** Includes `manifest.json` and a Service Worker (`sw.js`) so the app can be installed on desktop/tablet and used offline when served over HTTP/HTTPS.
+- **Print / Save PDF:** Browser print stylesheet with dynamic `@page` A4/Letter sizing formatted for 1:1 edge-to-edge output (set **Margins: None** in the browser print dialog).
+- **Save, Reuse & Full Library Backup:** Auto-saves your workspace to `localStorage`, lets you save named designs locally, and supports **Export** (single design `.json`), **Export All** (full saved library + current canvas `.json` backup), and **Import** (auto-detects single designs or full library backups).
+- **Offline PWA Support:** Includes `manifest.json` and a network-first Service Worker (`sw.js`) so the app can be installed on desktop/mobile and used offline when served over HTTP/HTTPS.
 
 ---
 
@@ -125,7 +126,8 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
    - Or use the top-right buttons anytime to download **SVG**, **300 DPI PNG**, or **Bleed PNG** (with 3 mm bleed & crop marks).
 
 5. **Save & Back Up Designs**
-   - Enter a name under **Save & Reuse Designs** and click **Save** to store it in your browser, or use **Export .json** / **Import .json** to back up and share templates.
+   - Enter a name under **Save & Reuse Designs** and click **Save** to store it in your browser.
+   - Use **Export** to save the active design as `.json`, **Export All** to back up your entire saved designs library + current canvas, and **Import** to restore either a single design or a full library backup.
 
 ---
 
@@ -153,7 +155,7 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
 ├── app.js              # Canvas state, rendering, presets, SVG/PNG export, print sheet engine
 ├── manifest.json       # PWA web app manifest
 ├── sw.js               # Service Worker for offline caching
-├── assets/             # App icon & branding assets
+├── assets/             # App icon, FSSAI logo & branding assets
 ├── .gitignore          # Git ignore rules for OS, editor, and temp files
 ├── CONTRIBUTING.md     # Contribution guidelines
 ├── LICENSE             # MIT License
