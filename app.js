@@ -1537,6 +1537,9 @@ function applyTemplate(layoutKey) {
 
   state.selectedId = 'title';
   syncThemeControlsUI();
+  if (window.innerWidth <= 1080 && typeof window.fitMobileCanvas === 'function') {
+    window.fitMobileCanvas();
+  }
   renderAll();
 }
 
@@ -1886,6 +1889,8 @@ function renderInspector() {
   const layer = state.layers.find((l) => l.id === state.selectedId);
   const emptyEl = document.getElementById('inspectorEmpty');
   const panelEl = document.getElementById('inspectorPanel');
+  const mobileDot = document.getElementById('mobileInspDot');
+  if (mobileDot) mobileDot.hidden = !layer;
 
   if (!layer) {
     emptyEl.hidden = false;
@@ -3206,7 +3211,7 @@ function bindEvents() {
     state.snapCenter = e.target.checked;
   });
   const applyZoom = (nextZoom) => {
-    state.zoom = Math.round(Math.min(5, Math.max(0.6, nextZoom)) * 100) / 100;
+    state.zoom = Math.round(Math.min(5, Math.max(0.35, nextZoom)) * 100) / 100;
     document.getElementById('zoomReadout').textContent = `${Math.round(state.zoom * 100)}%`;
     renderStickerCanvas(document.getElementById('stickerCanvas'), state.layers, true);
   };
@@ -3220,11 +3225,47 @@ function bindEvents() {
   document.getElementById('panModeBtn').addEventListener('click', () => setPanMode(!state.panMode));
   document.getElementById('zoomOutBtn').addEventListener('click', () => applyZoom(state.zoom - 0.25));
   document.getElementById('zoomInBtn').addEventListener('click', () => applyZoom(state.zoom + 0.25));
+
+  const computeFitZoom = () => {
+    const wsEl = document.getElementById('canvasWorkspace');
+    if (!wsEl || !wsEl.clientWidth) return 2.2;
+    const availW = Math.max(180, wsEl.clientWidth - 32);
+    const availH = Math.max(140, wsEl.clientHeight - 32);
+    const pxPerMm = 3.7795275591;
+    const rawW = state.widthMm * pxPerMm;
+    const rawH = state.heightMm * pxPerMm;
+    const fit = Math.min(availW / rawW, availH / rawH, 2.2);
+    return Math.round(Math.min(5, Math.max(0.35, fit)) * 100) / 100;
+  };
+
+  window.fitMobileCanvas = () => {
+    state.panX = 0;
+    state.panY = 0;
+    state.zoom = computeFitZoom();
+    document.getElementById('zoomReadout').textContent = `${Math.round(state.zoom * 100)}%`;
+  };
+
   document.getElementById('zoomFitBtn').addEventListener('click', () => {
     state.panX = 0;
     state.panY = 0;
-    applyZoom(2.2);
+    applyZoom(computeFitZoom());
   });
+
+  // Mobile panel switcher
+  const editorLayoutEl = document.querySelector('.editor-layout');
+  document.querySelectorAll('.mobile-panel-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.mobilePanel;
+      if (editorLayoutEl) editorLayoutEl.setAttribute('data-mobile-panel', target);
+      document.querySelectorAll('.mobile-panel-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+    });
+  });
+
+  if (window.innerWidth <= 1080) {
+    requestAnimationFrame(() => applyZoom(computeFitZoom()));
+  }
 
   // Pan & Wheel Zoom on Canvas Workspace
   const ws = document.getElementById('canvasWorkspace');
