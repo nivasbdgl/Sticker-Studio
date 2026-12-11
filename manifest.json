@@ -1,0 +1,17 @@
+{
+  "name": "Sticker Strip Studio",
+  "short_name": "Sticker Studio",
+  "description": "Packaging label, sticker strip, and tamper-seal designer with live mockups, A4/Letter print sheets, and SVG/300 DPI PNG export.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f3f8",
+  "theme_color": "#895490",
+  "icons": [
+    {
+      "src": "assets/app-logo-geometric.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

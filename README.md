@@ -1,0 +1,179 @@
+# Sticker Strip Studio
+
+**A browser-based packaging label, sticker strip, and tamper-seal designer with live 3D packaging mockups, 1:1 A4/US Letter print sheet generation, and print-ready SVG / 300 DPI PNG export.**
+
+Zero build tools, zero backend, and zero dependencies to install — runs completely in the browser using vanilla HTML, CSS, and JavaScript.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Setup & Running Locally](#setup--running-locally)
+- [User Guide](#user-guide)
+- [Keyboard Shortcuts](#keyboard-shortcuts)
+- [Project Structure](#project-structure)
+- [Dependencies](#dependencies)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Features
+
+### 1. Precision Canvas Editor
+- **6 Standard Business Layouts:** One-click templates for **Horizontal Strip (`105 × 32 mm`)**, **Vertical Seal (`34 × 105 mm`)**, **Square Jar (`60 × 60 mm`)**, **Round Seal (`50 × 50 mm`)**, **SKU / Barcode (`100 × 44 mm`)**, and **Wrap Seal (`140 × 26 mm`)** — plus custom dimensions from `20 mm` up to `190 mm`.
+- **Smart Snapping & Guides:** Toggleable `2mm Safe Zone` overlay, `mm Grid` (1 mm / 5 mm), adjustable dual `Fold Guides` (for wrap-around/lid-to-side seals), and `Smart Snap` alignment to canvas edges and centerlines.
+- **Full Layer Management & Alignment:** Reorder layers, lock/unlock, hide/show, copy/paste/duplicate, delete, quick 6-way edge alignment (`Left`, `Center`, `Right`, `Top`, `Middle`, `Bottom`), opacity (`10%–100%`), and rotation (`-180°` to `180°`).
+- **Undo / Redo History:** Full undo/redo support across canvas edits.
+
+### 2. Brand, Presets & Themes
+- **Industry Starter Packs:** Pre-built label presets for:
+  - Bakery & Dessert Jars
+  - Coffee, Tea & Beverages
+  - Skincare & Candles
+  - Gourmet Pantry & Spices
+- **8 Curated Color Themes:** Royal Plum & Gold, Ivory & Lavender, Obsidian & Gold, Espresso & Cream, Rose Gold & Blush, Pistachio & Sage, Festive Maroon & Gold, and Kraft & Charcoal — plus custom background & accent color pickers.
+- **Corner, Frame & Texture Styles:** Soft rounded, sharp, or pill corners; single hairline, double royal, or frameless inner borders; and 5 built-in SVG background textures (**Kraft Grain**, **Fine Linen**, **Polka Dots**, **Diagonal**, **Soft Marble**) that export cleanly in SVG and 300 DPI PNG.
+- **Custom Brand Logo:** Upload your own logo and optionally frame it in a circular medallion or flip it horizontally/vertically.
+
+### 3. Rich Design Elements
+- **Typography:** 7 curated Google Fonts (`Cormorant Garamond`, `Playfair Display`, `Cinzel`, `Great Vibes`, `Lora`, `DM Sans`, `Poppins`), auto-fit text sizing, Uppercase (`AA`) toggle, letter spacing, line height, horizontal/vertical text direction, and curved/arched text (`-80°` to `80°`).
+- **Scannable Codes:** Built-in **QR Code** generator (custom destination URL) and **Code 128 Barcode** generator (with toggleable human-readable text).
+- **Badges, Compliance & Packaging Marks:** One-click `+ Badge` pill, `+ 100% Veg`, `+ Non-Veg`, `+ Line` divider, `+ Image` upload, and vector icons/marks (Crown, Vegan/Leaf, Star, Cruelty-Free/Heart, Coffee/Bean, Recyclable, Keep Refrigerated, Fragile, Eggless, Rectangle, Circle).
+
+### 4. Live Packaging Mockup Preview
+Preview your exact edited sticker applied in real time to 5 packaging styles:
+- Tiramisu Acrylic Box
+- Square Dessert Tub
+- Gold Foil Tray
+- Round Dome Cup
+- Pastry Handle Box
+
+### 5. Print Sheet Generator (A4 & US Letter)
+- **Pre-Cut Label Sheet Presets:** Auto-Fit (Custom), Avery 5160 (`66.7 × 25.4 mm`), Oddy ST-12 (`100 × 44 mm`), Square 12-up (`60 × 60 mm`), and Wrap Seal (`140 × 26 mm`).
+- **3 Sheet Modes:**
+  - **Repeat Current:** Fill the sheet with your active label.
+  - **Equal Mix (Pack):** Evenly distribute all SKUs from the active starter pack.
+  - **Multi-SKU Batch:** Specify custom quantities per SKU in the batch builder.
+- **Print Shop Controls:** Custom gap & margin (mm), `Max-Pack` orientation optimization, `Cut Marks`, **Auto-Stamp Today's Mfg & Best Before** dates, **Auto-Lot / Batch #** stamping, **CSV Bulk Import** (`Title, Description, Qty`) for Multi-SKU Batch, and **X/Y Printer Calibration** offsets (`-15 mm` to `+15 mm`).
+
+### 6. Exports & Local Persistence
+- **SVG:** Scalable vector export.
+- **300 DPI PNG:** High-resolution raster export.
+- **Bleed PNG:** 300 DPI PNG with `3 mm` print-shop bleed and crop marks.
+- **Print / Save PDF:** Browser print stylesheet formatted for 1:1 A4/Letter output.
+- **Save & Reuse:** Auto-saves your workspace to `localStorage`, lets you save named designs locally, and supports `.json` export/import for sharing or backup.
+- **Offline PWA Support:** Includes `manifest.json` and a Service Worker (`sw.js`) so the app can be installed on desktop/tablet and used offline when served over HTTP/HTTPS.
+
+---
+
+## Setup & Running Locally
+
+Because Sticker Strip Studio is a pure client-side web app, there is no build step or package installation required.
+
+### Option 1: Serve with a Local HTTP Server (Recommended)
+
+Using a local server ensures browser features like `<canvas>` image exports, fonts, and `localStorage` work cleanly without `file://` origin restrictions.
+
+```bash
+# Clone the repository
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+
+# Start any static server (pick one):
+python3 -m http.server 8080
+# or with Node.js:
+npx serve .
+```
+
+Then open `http://localhost:8080` in your browser.
+
+### Option 2: Open Directly
+
+You can also open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari). Note that some browsers restrict canvas pixel export when loading local images over `file://`; if you hit that, use Option 1.
+
+### Deploying to GitHub Pages (Static Hosting)
+
+1. Push this repository to GitHub.
+2. Go to **Settings → Pages** in your GitHub repository.
+3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
+4. Your app will be live at `https://<your-username>.github.io/<your-repo>/`.
+
+---
+
+## User Guide
+
+1. **Choose a Starter Pack, Layout & Theme**
+   - In the left panel under **Brand & Starter Pack**, click **Upload Brand Logo** to replace the default logo with yours, or click **Blank Minimal** to start from scratch.
+   - Pick a **Product Preset Pack** and click any preset chip to auto-fill product copy across your label.
+   - Select one of the **6 Standard Business Layouts** (*Horizontal*, *Vertical*, *Square Jar*, *Round Seal*, *SKU / Barcode*, or *Wrap Seal*) or enter custom Width/Height in `mm`, then choose a color theme, corner style, frame, and background **Texture**.
+
+2. **Edit & Customize on the Canvas**
+   - Click any element on the canvas to select it, drag to reposition (Smart Snap aligns to centers and edges), drag the `↻` handle to rotate, or double-click text to edit inline.
+   - Use the **Right Panel (Element Inspector)** to fine-tune fonts, Uppercase (`AA`), arched text, QR URLs, barcode values, colors, 6-way edge alignment, exact `X`/`Y`/`W`/`H` millimeter coordinates, or layer locking/ordering.
+   - Enable **2mm Safe Zone**, **mm Grid**, and **Fold Guides** in the top canvas toolbar when designing wrap-around box seals.
+
+3. **Preview on Packaging**
+   - Switch to the **Packaging Mockup** tab to inspect how your label looks on boxes, tubs, trays, and cups.
+
+4. **Generate a Print Sheet or Export**
+   - Switch to the **Print Sheet** tab to arrange labels on **A4** or **US Letter** paper, choose Repeat / Equal Mix / Multi-SKU Batch mode (or **Import .csv** for bulk SKUs), toggle **Cut Marks**, optionally enable **Auto-Stamp Today's Mfg & Best Before** and **Lot #**, and click **Print / Save PDF**.
+   - Or use the top-right buttons anytime to download **SVG**, **300 DPI PNG**, or **Bleed PNG** (with 3 mm bleed & crop marks).
+
+5. **Save & Back Up Designs**
+   - Enter a name under **Save & Reuse Designs** and click **Save** to store it in your browser, or use **Export .json** / **Import .json** to back up and share templates.
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl/Cmd + Z` | Undo |
+| `Ctrl/Cmd + Shift + Z` | Redo |
+| `Ctrl/Cmd + C` / `Ctrl/Cmd + V` | Copy / Paste selected layer |
+| `Ctrl/Cmd + D` | Duplicate selected layer |
+| `Arrow Keys` | Nudge selected layer by `0.5 mm` |
+| `Shift + Arrow Keys` | Nudge selected layer by `2 mm` |
+| `Space + Drag` | Pan around the canvas workspace |
+| `Shift + Rotate` | Snap rotation to `15°` increments |
+| `Delete` / `Backspace` | Delete selected layer |
+
+---
+
+## Project Structure
+
+```text
+├── index.html          # Application shell, panels, tabs, and inspector UI
+├── styles.css          # Layout, theming, mockup styles, and @media print rules
+├── app.js              # Canvas state, rendering, presets, SVG/PNG export, print sheet engine
+├── manifest.json       # PWA web app manifest
+├── sw.js               # Service Worker for offline caching
+├── assets/             # App icon & branding assets
+├── .gitignore          # Git ignore rules for OS, editor, and temp files
+├── CONTRIBUTING.md     # Contribution guidelines
+├── LICENSE             # MIT License
+└── README.md           # Project documentation
+```
+
+---
+
+## Dependencies
+
+All external dependencies are loaded via CDN in `index.html`:
+- [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) (`1.4.4`) — Client-side QR code generation
+- [JsBarcode](https://www.npmjs.com/package/jsbarcode) (`3.11.6`) — Code 128 barcode generation
+- [Google Fonts](https://fonts.google.com/) — `Cinzel`, `Cormorant Garamond`, `DM Sans`, `Great Vibes`, `Lora`, `Playfair Display`, `Poppins`
+
+---
+
+## Contributing
+
+Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on reporting issues and submitting pull requests.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
