@@ -18,6 +18,9 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 - [License](#license)
 
 ---
+## Screenshot
+<img width="1917" height="897" alt="Screenshot 2026-12-11 at 9 48 17 AM" src="https://github.com/user-attachments/assets/09ecfcec-6159-4fc2-b92d-a9ab26ded42f" />
+
 
 ## Features
 
