@@ -1,11 +1,12 @@
-const CACHE_NAME = 'sticker-strip-studio-v7';
+const CACHE_NAME = 'sticker-strip-studio-v15';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=7',
-  './app.js?v=7',
+  './styles.css?v=15',
+  './app.js?v=15',
   './manifest.json',
   './assets/app-logo-geometric.jpg?v=2',
+  './assets/fssai-logo.png',
 ];
 
 self.addEventListener('install', (event) => {

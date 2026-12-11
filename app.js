@@ -324,8 +324,7 @@ const state = {
   showSafeZone: false,
   showGrid: false,
   showFoldLines: false,
-  foldPos1Mm: 19,
-  foldPos2Mm: 86,
+  folds: [19, 86],
   snapCenter: true,
   zoom: 2.2,
   panX: 0,
@@ -339,6 +338,7 @@ const state = {
   sheetMarginMm: 4,
   maxPack: true,
   showCutMarks: true,
+  showSheetShadows: false,
   autoDateStamp: false,
   shelfLifeDays: 3,
   autoLotStamp: false,
@@ -375,8 +375,7 @@ function snapshotState() {
     frameStyle: state.frameStyle,
     bgPattern: state.bgPattern,
     showFoldLines: state.showFoldLines,
-    foldPos1Mm: state.foldPos1Mm,
-    foldPos2Mm: state.foldPos2Mm,
+    folds: [...(state.folds || [])],
     brandLogoSrc: state.brandLogoSrc,
     layers: state.layers,
   });
@@ -400,6 +399,12 @@ function pushHistory() {
 function restoreSnapshot(snapStr) {
   const data = JSON.parse(snapStr);
   Object.assign(state, data);
+  if (!Array.isArray(state.folds)) {
+    const legacy = [];
+    if (typeof data.foldPos1Mm === 'number') legacy.push(data.foldPos1Mm);
+    if (typeof data.foldPos2Mm === 'number') legacy.push(data.foldPos2Mm);
+    state.folds = legacy.length ? legacy : [19, 86];
+  }
   syncThemeControlsUI();
   renderAll({ skipHistory: true });
 }
@@ -1473,6 +1478,46 @@ function getWrapTemplate(pal) {
   ];
 }
 
+function renderFoldControls() {
+  const listEl = document.getElementById('foldInputsList');
+  if (!listEl) return;
+  listEl.replaceChildren();
+  const maxAxis = state.orientation === 'vertical' ? state.heightMm : state.widthMm;
+  (state.folds || []).forEach((pos, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'fold-chip';
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'mini-num fold-num-input';
+    input.min = '1';
+    input.max = String(Math.max(2, maxAxis - 1));
+    input.step = '0.5';
+    input.value = pos;
+    input.dataset.foldIndex = String(idx);
+    input.title = `Fold ${idx + 1} (mm)`;
+    input.addEventListener('input', (e) => {
+      const val = Math.min(maxAxis - 1, Math.max(1, Number(e.target.value) || 1));
+      state.folds[idx] = val;
+      renderAll();
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'fold-del-btn';
+    delBtn.title = `Remove Fold ${idx + 1}`;
+    delBtn.textContent = '×';
+    delBtn.addEventListener('click', () => {
+      state.folds.splice(idx, 1);
+      renderFoldControls();
+      renderAll();
+    });
+
+    chip.append(input, delBtn);
+    listEl.appendChild(chip);
+  });
+}
+
 function syncThemeControlsUI() {
   document.getElementById('canvasWInput').value = state.widthMm;
   document.getElementById('canvasHInput').value = state.heightMm;
@@ -1483,8 +1528,7 @@ function syncThemeControlsUI() {
   document.getElementById('bgPatternSelect').value = state.bgPattern || 'none';
   document.getElementById('showFoldToggle').checked = state.showFoldLines;
   document.getElementById('foldPosControls').hidden = !state.showFoldLines;
-  document.getElementById('fold1Input').value = state.foldPos1Mm;
-  document.getElementById('fold2Input').value = state.foldPos2Mm;
+  renderFoldControls();
   const activeLayout = state.layoutPreset || state.orientation;
   document.querySelectorAll('#layoutTemplateGrid [data-layout]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.layout === activeLayout);
@@ -1525,8 +1569,7 @@ function applyTemplate(layoutKey) {
   state.customAccent = pal.accent;
   state.widthMm = tpl.w;
   state.heightMm = tpl.h;
-  state.foldPos1Mm = tpl.fold1;
-  state.foldPos2Mm = tpl.fold2;
+  state.folds = [tpl.fold1, tpl.fold2];
   state.cornerStyle = tpl.corner;
   state.layers = tpl.builder(pal);
 
@@ -1541,6 +1584,10 @@ function applyTemplate(layoutKey) {
     window.fitMobileCanvas();
   }
   renderAll();
+}
+
+function buildFssaiSvgString() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 24" class="fssai-icon-svg" aria-hidden="true"><rect x="0.5" y="0.5" width="63" height="23" rx="3.5" fill="#ffffff" stroke="#0b3b60" stroke-width="1"/><path d="M5 17.5h54" stroke="#f58220" stroke-width="1.8" stroke-linecap="round"/><path d="M12 20.5h40" stroke="#138808" stroke-width="1.5" stroke-linecap="round"/><text x="32" y="13.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-style="italic" font-weight="800" font-size="13.5" fill="#0b3b60" letter-spacing="0.5">fssai</text></svg>`;
 }
 
 function buildQrDataUrl(url) {
@@ -1682,20 +1729,62 @@ function renderLayerContent(layer) {
     wrap.appendChild(qrWrap);
   } else if (layer.type === 'veg' || layer.type === 'nonveg') {
     const isNonVeg = layer.type === 'nonveg';
+    const col = isNonVeg ? '#9b2c1a' : '#138808';
     const veg = document.createElement('div');
     veg.className = 'layer-veg-wrap';
-    veg.style.fontFamily = layer.fontFamily;
+    veg.style.fontFamily = layer.fontFamily || "'DM Sans', sans-serif";
     veg.style.fontSize = `${layer.fontSize}pt`;
     veg.style.color = layer.color;
-    const box = document.createElement('span');
-    box.className = isNonVeg ? 'nonveg-box' : 'veg-box';
-    const mark = document.createElement('span');
-    mark.className = isNonVeg ? 'nonveg-tri' : 'veg-dot';
-    box.appendChild(mark);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'veg-icon-svg');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const rect = document.createElementNS(svgNS, 'rect');
+    rect.setAttribute('x', '1.5');
+    rect.setAttribute('y', '1.5');
+    rect.setAttribute('width', '21');
+    rect.setAttribute('height', '21');
+    rect.setAttribute('rx', '3');
+    rect.setAttribute('fill', '#ffffff');
+    rect.setAttribute('stroke', col);
+    rect.setAttribute('stroke-width', '2.5');
+    svg.appendChild(rect);
+
+    if (isNonVeg) {
+      const tri = document.createElementNS(svgNS, 'polygon');
+      tri.setAttribute('points', '12,6 18.2,17.5 5.8,17.5');
+      tri.setAttribute('fill', col);
+      svg.appendChild(tri);
+    } else {
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('cx', '12');
+      dot.setAttribute('cy', '12');
+      dot.setAttribute('r', '5.5');
+      dot.setAttribute('fill', col);
+      svg.appendChild(dot);
+    }
+
     const txt = document.createElement('span');
     txt.textContent = layer.text || (isNonVeg ? 'NON-VEG' : '100% VEG');
-    veg.append(box, txt);
+    veg.append(svg, txt);
     wrap.appendChild(veg);
+  } else if (layer.type === 'fssai') {
+    const fssai = document.createElement('div');
+    fssai.className = 'layer-fssai-wrap';
+    fssai.style.fontFamily = layer.fontFamily || "'DM Sans', sans-serif";
+    fssai.style.fontSize = `${layer.fontSize || 4.8}pt`;
+    fssai.style.color = layer.color;
+    const img = document.createElement('img');
+    img.src = 'assets/fssai-logo.png';
+    img.alt = 'FSSAI';
+    img.className = 'fssai-icon-img';
+    const txt = document.createElement('span');
+    txt.textContent = layer.text || 'Lic. No. 12345678901234';
+    fssai.append(img, txt);
+    wrap.appendChild(fssai);
   } else if (layer.type === 'pill') {
     const pill = document.createElement('div');
     pill.className = 'layer-pill-wrap';
@@ -1789,21 +1878,18 @@ function renderStickerCanvas(container, layersOverride = null, interactive = tru
 
   if (state.showFoldLines) {
     const isVert = state.orientation === 'vertical';
-    [
-      { key: 'foldPos1Mm', pos: state.foldPos1Mm },
-      { key: 'foldPos2Mm', pos: state.foldPos2Mm },
-    ].forEach((f) => {
+    (state.folds || []).forEach((pos, idx) => {
       const g = document.createElement('div');
       g.className = isVert ? 'fold-guide horizontal-line' : 'fold-guide vertical-line';
       if (interactive) g.classList.add('is-draggable');
-      g.dataset.foldKey = f.key;
-      if (isVert) g.style.top = `${f.pos}mm`;
-      else g.style.left = `${f.pos}mm`;
+      g.dataset.foldIndex = String(idx);
+      if (isVert) g.style.top = `${pos}mm`;
+      else g.style.left = `${pos}mm`;
 
       if (interactive) {
         const badge = document.createElement('span');
         badge.className = 'fold-badge';
-        badge.textContent = `${f.pos}mm`;
+        badge.textContent = `${pos}mm`;
         g.appendChild(badge);
       }
       container.appendChild(g);
@@ -1903,10 +1989,13 @@ function renderInspector() {
   document.getElementById('inspLayerTitle').textContent = layer.label || 'Layer';
   document.getElementById('lockLayerBtn').textContent = layer.locked ? '🔒' : '🔓';
 
-  const isTextLike = layer.type === 'text' || layer.type === 'pill' || layer.type === 'veg' || layer.type === 'nonveg';
+  const isTextLike = layer.type === 'text' || layer.type === 'pill' || layer.type === 'veg' || layer.type === 'nonveg' || layer.type === 'fssai';
   document.getElementById('inspTextGroup').hidden = !isTextLike;
+  document.getElementById('inspTextDirRow').hidden = layer.type !== 'text';
+  document.getElementById('inspUppercaseWrap').hidden = layer.type !== 'text';
   document.getElementById('inspPillGroup').hidden = layer.type !== 'pill';
   document.getElementById('inspShapeGroup').hidden = layer.type !== 'shape';
+  document.getElementById('inspDividerGroup').hidden = layer.type !== 'divider';
   document.getElementById('inspQrGroup').hidden = layer.type !== 'qr';
   document.getElementById('inspBarcodeGroup').hidden = layer.type !== 'barcode';
   document.getElementById('inspImageGroup').hidden = layer.type !== 'image';
@@ -1939,6 +2028,10 @@ function renderInspector() {
   if (layer.type === 'shape') {
     document.getElementById('inspShapeColor').value = toHexColor(layer.color || '#c9a050');
     document.getElementById('inspShapeStroke').value = toHexColor(layer.strokeColor || '#c9a050');
+  }
+
+  if (layer.type === 'divider') {
+    document.getElementById('inspDividerColor').value = toHexColor(layer.color || '#c9a050');
   }
 
   if (layer.type === 'qr') {
@@ -2177,9 +2270,12 @@ function buildSheetCell(override, isRotated) {
       }
     }
   }
+  const inner = document.createElement('div');
+  inner.className = 'a4-cell-inner';
   const stripEl = document.createElement('div');
   renderStickerCanvas(stripEl, clonedLayers, false);
-  cell.appendChild(stripEl);
+  inner.appendChild(stripEl);
+  cell.appendChild(inner);
   return cell;
 }
 
@@ -2187,6 +2283,15 @@ function renderA4Sheet() {
   const sheet = document.getElementById('a4Sheet');
   sheet.replaceChildren();
   sheet.classList.toggle('is-letter', state.pageSize === 'letter');
+  sheet.classList.toggle('no-shadows', !state.showSheetShadows);
+
+  let pageStyle = document.getElementById('printPageStyle');
+  if (!pageStyle) {
+    pageStyle = document.createElement('style');
+    pageStyle.id = 'printPageStyle';
+    document.head.appendChild(pageStyle);
+  }
+  pageStyle.textContent = `@page { size: ${state.pageSize === 'letter' ? 'letter' : 'A4'} portrait; margin: 0; }`;
 
   const pageW = state.pageSize === 'letter' ? 215.9 : 210;
   const pageH = state.pageSize === 'letter' ? 279.4 : 297;
@@ -2203,18 +2308,32 @@ function renderA4Sheet() {
   const cols = Math.max(1, Math.floor((usableW + gap) / (state.widthMm + gap)));
   const rows = Math.max(1, Math.floor((usableH + gap) / (state.heightMm + gap)));
   const mainCount = cols * rows;
+  const usedW = cols * state.widthMm + (cols - 1) * gap;
+  const usedH = rows * state.heightMm + (rows - 1) * gap;
 
-  let extraRotCols = 0;
-  let extraRotRows = 0;
+  let rightRotCols = 0;
+  let rightRotRows = 0;
+  let bottomRotCols = 0;
+  let bottomRotRows = 0;
+
   if (state.maxPack && state.widthMm !== state.heightMm) {
-    const usedH = rows * state.heightMm + (rows - 1) * gap;
+    const remW = usableW - usedW - gap;
+    if (remW >= state.heightMm) {
+      rightRotCols = Math.floor((remW + gap) / (state.heightMm + gap));
+      rightRotRows = Math.floor((usableH + gap) / (state.widthMm + gap));
+    }
+
     const remH = usableH - usedH - gap;
     if (remH >= state.widthMm) {
-      extraRotCols = Math.floor((usableW + gap) / (state.heightMm + gap));
-      extraRotRows = Math.floor((remH + gap) / (state.widthMm + gap));
+      const bottomAvailW = rightRotCols > 0 ? usedW : usableW;
+      bottomRotCols = Math.floor((bottomAvailW + gap) / (state.heightMm + gap));
+      bottomRotRows = Math.floor((remH + gap) / (state.widthMm + gap));
     }
   }
-  const extraCount = extraRotCols * extraRotRows;
+
+  const rightCount = rightRotCols * rightRotRows;
+  const bottomCount = bottomRotCols * bottomRotRows;
+  const extraCount = rightCount + bottomCount;
   const maxPerSheet = mainCount + extraCount;
 
   const presetList = INDUSTRY_PACKS[state.industryPack] || INDUSTRY_PACKS.bakery;
@@ -2245,17 +2364,57 @@ function renderA4Sheet() {
   mainItems.forEach((override) => {
     mainGrid.appendChild(buildSheetCell(override, false));
   });
-  sheet.appendChild(mainGrid);
 
-  const extraItems = itemsToRender.slice(mainCount);
-  if (extraItems.length > 0 && extraCount > 0) {
-    const rotGrid = document.createElement('div');
-    rotGrid.className = 'a4-section-grid';
-    rotGrid.style.gap = `${gap}mm`;
-    extraItems.forEach((override) => {
-      rotGrid.appendChild(buildSheetCell(override, true));
+  const rightItems = itemsToRender.slice(mainCount, mainCount + rightCount);
+  const bottomItems = itemsToRender.slice(mainCount + rightCount, mainCount + rightCount + bottomCount);
+
+  if (rightItems.length > 0 && rightCount > 0) {
+    const packRow = document.createElement('div');
+    packRow.className = 'a4-pack-row';
+    packRow.style.gap = `${gap}mm`;
+
+    const leftCol = document.createElement('div');
+    leftCol.className = 'a4-pack-col';
+    leftCol.style.width = `${usedW}mm`;
+    leftCol.style.gap = `${gap}mm`;
+    mainGrid.style.justifyContent = 'flex-start';
+    leftCol.appendChild(mainGrid);
+
+    if (bottomItems.length > 0 && bottomCount > 0) {
+      const bottomGrid = document.createElement('div');
+      bottomGrid.className = 'a4-section-grid';
+      bottomGrid.style.gap = `${gap}mm`;
+      bottomGrid.style.justifyContent = 'flex-start';
+      bottomItems.forEach((override) => {
+        bottomGrid.appendChild(buildSheetCell(override, true));
+      });
+      leftCol.appendChild(bottomGrid);
+    }
+
+    const rightW = rightRotCols * state.heightMm + (rightRotCols - 1) * gap;
+    const rightGrid = document.createElement('div');
+    rightGrid.className = 'a4-section-grid';
+    rightGrid.style.gap = `${gap}mm`;
+    rightGrid.style.width = `${rightW}mm`;
+    rightGrid.style.flexShrink = '0';
+    rightGrid.style.justifyContent = 'flex-start';
+    rightItems.forEach((override) => {
+      rightGrid.appendChild(buildSheetCell(override, true));
     });
-    sheet.appendChild(rotGrid);
+
+    packRow.append(leftCol, rightGrid);
+    sheet.appendChild(packRow);
+  } else {
+    sheet.appendChild(mainGrid);
+    if (bottomItems.length > 0 && bottomCount > 0) {
+      const rotGrid = document.createElement('div');
+      rotGrid.className = 'a4-section-grid';
+      rotGrid.style.gap = `${gap}mm`;
+      bottomItems.forEach((override) => {
+        rotGrid.appendChild(buildSheetCell(override, true));
+      });
+      sheet.appendChild(rotGrid);
+    }
   }
 
   const label = state.pageSize === 'letter' ? 'US Letter' : 'A4';
@@ -2333,14 +2492,14 @@ function setupCanvasPointerEvents() {
   canvasEl.addEventListener('pointerdown', (e) => {
     const foldEl = e.target.closest('.fold-guide');
     if (foldEl) {
-      const foldKey = foldEl.dataset.foldKey;
+      const foldIndex = Number(foldEl.dataset.foldIndex);
       const pxPerMmScaled = PX_PER_MM_96 * state.zoom;
       dragSession = {
         mode: 'fold',
-        foldKey,
+        foldIndex,
         startX: e.clientX,
         startY: e.clientY,
-        origPos: state[foldKey],
+        origPos: (state.folds || [])[foldIndex] ?? 10,
         pxPerMmScaled,
         moved: false,
       };
@@ -2406,10 +2565,10 @@ function setupCanvasPointerEvents() {
       const maxAxis = isVert ? state.heightMm : state.widthMm;
       const deltaMm = isVert ? dyMm : dxMm;
       const nextPos = Math.round(Math.min(maxAxis - 1, Math.max(1, dragSession.origPos + deltaMm)) * 2) / 2;
-      state[dragSession.foldKey] = nextPos;
+      state.folds[dragSession.foldIndex] = nextPos;
       dragSession.moved = true;
-      document.getElementById('fold1Input').value = state.foldPos1Mm;
-      document.getElementById('fold2Input').value = state.foldPos2Mm;
+      const numInput = document.querySelector(`.fold-num-input[data-fold-index="${dragSession.foldIndex}"]`);
+      if (numInput) numInput.value = nextPos;
       renderStickerCanvas(document.getElementById('stickerCanvas'), state.layers, true);
       return;
     }
@@ -2530,7 +2689,7 @@ function setupCanvasPointerEvents() {
     const layerEl = e.target.closest('.canvas-layer');
     if (!layerEl) return;
     const layer = state.layers.find((l) => l.id === layerEl.dataset.id);
-    if (layer && !layer.locked && (layer.type === 'text' || layer.type === 'pill' || layer.type === 'veg')) {
+    if (layer && !layer.locked && (layer.type === 'text' || layer.type === 'pill' || layer.type === 'veg' || layer.type === 'nonveg' || layer.type === 'fssai')) {
       const ta = document.getElementById('inspText');
       ta.focus();
       ta.select();
@@ -2607,6 +2766,14 @@ function downloadSvg() {
           `<g opacity="${op}"${tf}><rect x="${l.x}" y="${l.y + (l.h - 2.4) / 2}" width="2.4" height="2.4" rx="0.3" fill="#fff" stroke="#138808" stroke-width="0.3"/><circle cx="${l.x + 1.2}" cy="${cy}" r="0.6" fill="#138808"/><text x="${l.x + 3.3}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
         );
       }
+    } else if (l.type === 'fssai') {
+      const fontMm = ((l.fontSize || 4.8) * 25.4) / 72;
+      const iconW = 7.6;
+      const iconH = 3.8;
+      const iconY = l.y + (l.h - iconH) / 2;
+      parts.push(
+        `<g opacity="${op}"${tf}><image href="assets/fssai-logo.png" x="${l.x}" y="${iconY}" width="${iconW}" height="${iconH}" preserveAspectRatio="xMidYMid meet"/><text x="${l.x + iconW + 1.1}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="600" dominant-baseline="central">${escapeXml(l.text || 'Lic. No. 12345678901234')}</text></g>`
+      );
     } else if (l.type === 'shape') {
       if (l.shape === 'box' || l.shape === 'circle') {
         const sx = l.w / 84;
@@ -2785,25 +2952,33 @@ async function downloadHighResPng(withBleed = false) {
     } else if (layer.type === 'image') {
       try {
         const img = await loadImage(layer.src);
+        const lineW = 0.35 * pxPerMm;
+        const r = Math.max(1, Math.min(lw, lh) / 2 - lineW / 2);
+        const cx = lx + lw / 2;
+        const cy = ly + lh / 2;
         ctx.save();
         if (layer.circle !== false) {
           ctx.beginPath();
-          ctx.arc(lx + lw / 2, ly + lh / 2, Math.min(lw, lh) / 2, 0, Math.PI * 2);
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
           ctx.fill();
-          ctx.lineWidth = 0.35 * pxPerMm;
-          ctx.strokeStyle = state.customAccent;
-          ctx.stroke();
           ctx.clip();
         }
         const pad = layer.circle === false ? 0 : 0.6 * pxPerMm;
         if (layer.flipX || layer.flipY) {
-          ctx.translate(lx + lw / 2, ly + lh / 2);
+          ctx.translate(cx, cy);
           ctx.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1);
-          ctx.translate(-(lx + lw / 2), -(ly + lh / 2));
+          ctx.translate(-cx, -cy);
         }
         ctx.drawImage(img, lx + pad, ly + pad, lw - pad * 2, lh - pad * 2);
         ctx.restore();
+        if (layer.circle !== false) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.lineWidth = lineW;
+          ctx.strokeStyle = state.customAccent;
+          ctx.stroke();
+        }
       } catch {
         // ignore
       }
@@ -2899,6 +3074,24 @@ async function downloadHighResPng(withBleed = false) {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(layer.text || (isNonVeg ? 'NON-VEG' : '100% VEG'), lx + boxSize + 0.9 * pxPerMm, ly + lh / 2);
+    } else if (layer.type === 'fssai') {
+      const iconH = 3.8 * pxPerMm;
+      let iconW = 7.6 * pxPerMm;
+      try {
+        const fssaiImg = await loadImage('assets/fssai-logo.png');
+        if (fssaiImg.naturalWidth && fssaiImg.naturalHeight) {
+          iconW = (fssaiImg.naturalWidth / fssaiImg.naturalHeight) * iconH;
+        }
+        const iconTop = ly + (lh - iconH) / 2;
+        ctx.drawImage(fssaiImg, lx, iconTop, iconW, iconH);
+      } catch {
+        // ignore
+      }
+      ctx.font = `600 ${ptToPx(layer.fontSize || 4.8)}px ${layer.fontFamily || "'DM Sans', sans-serif"}`;
+      ctx.fillStyle = layer.color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(layer.text || 'Lic. No. 12345678901234', lx + iconW + 1.1 * pxPerMm, ly + lh / 2);
     } else if (layer.type === 'text') {
       const fontPx = ptToPx(layer.fontSize || 6);
       const txtVal = layer.uppercase ? (layer.text || '').toUpperCase() : (layer.text || '');
@@ -3195,16 +3388,27 @@ function bindEvents() {
   document.getElementById('showFoldToggle').addEventListener('change', (e) => {
     state.showFoldLines = e.target.checked;
     document.getElementById('foldPosControls').hidden = !state.showFoldLines;
+    renderFoldControls();
     renderAll();
   });
-  document.getElementById('fold1Input').addEventListener('input', (e) => {
+  document.getElementById('addFoldBtn').addEventListener('click', () => {
     const maxAxis = state.orientation === 'vertical' ? state.heightMm : state.widthMm;
-    state.foldPos1Mm = Math.min(maxAxis - 1, Math.max(1, Number(e.target.value) || 1));
-    renderAll();
-  });
-  document.getElementById('fold2Input').addEventListener('input', (e) => {
-    const maxAxis = state.orientation === 'vertical' ? state.heightMm : state.widthMm;
-    state.foldPos2Mm = Math.min(maxAxis - 1, Math.max(1, Number(e.target.value) || 1));
+    const mid = Math.round((maxAxis / 2) * 2) / 2;
+    const existing = state.folds || [];
+    let candidate = mid;
+    if (existing.includes(candidate)) {
+      candidate = Math.min(maxAxis - 2, Math.max(2, Math.round((existing[existing.length - 1] + 10) * 2) / 2));
+      if (candidate >= maxAxis - 1 || existing.includes(candidate)) {
+        candidate = Math.max(2, Math.round((maxAxis * 0.25) * 2) / 2);
+      }
+    }
+    state.folds = [...existing, candidate];
+    if (!state.showFoldLines) {
+      state.showFoldLines = true;
+      document.getElementById('showFoldToggle').checked = true;
+      document.getElementById('foldPosControls').hidden = false;
+    }
+    renderFoldControls();
     renderAll();
   });
   document.getElementById('snapCenterToggle').addEventListener('change', (e) => {
@@ -3352,6 +3556,13 @@ function bindEvents() {
     state.selectedId = id;
     renderAll();
   });
+  document.getElementById('addFssaiBtn').addEventListener('click', () => {
+    const pal = THEME_PALETTES[state.theme];
+    const id = nextId('fssai');
+    state.layers.push({ id, type: 'fssai', label: 'FSSAI Lic.', text: 'Lic. No. 12345678901234', x: Math.max(2, state.widthMm / 2 - 14), y: Math.max(2, state.heightMm / 2 - 2), w: 28, h: 4, fontFamily: "'DM Sans', sans-serif", fontSize: 4.5, color: pal.ink, rotation: 0, opacity: 100, visible: true, locked: false });
+    state.selectedId = id;
+    renderAll();
+  });
   document.getElementById('addQrBtn').addEventListener('click', () => {
     const id = nextId('qr');
     state.layers.push({ id, type: 'qr', label: 'QR Code', text: 'https://yourbrand.com', x: Math.max(2, state.widthMm / 2 - 5.5), y: Math.max(2, state.heightMm / 2 - 5.5), w: 11, h: 11, rotation: 0, opacity: 100, visible: true, locked: false });
@@ -3459,6 +3670,7 @@ function bindEvents() {
   document.getElementById('inspBgColor').addEventListener('input', (e) => { const l = getSel(); if (l) { l.bgColor = e.target.value; renderAll(); } });
   document.getElementById('inspTextColorPill').addEventListener('input', (e) => { const l = getSel(); if (l) { l.color = e.target.value; renderAll(); } });
   document.getElementById('inspShapeColor').addEventListener('input', (e) => { const l = getSel(); if (l) { l.color = e.target.value; renderAll(); } });
+  document.getElementById('inspDividerColor').addEventListener('input', (e) => { const l = getSel(); if (l) { l.color = e.target.value; renderAll(); } });
   document.getElementById('inspShapeStroke').addEventListener('input', (e) => { const l = getSel(); if (l) { l.strokeColor = e.target.value; renderAll(); } });
   document.getElementById('inspQrUrl').addEventListener('input', (e) => { const l = getSel(); if (l) { l.text = e.target.value; renderAll(); } });
   document.getElementById('inspImgCircle').addEventListener('change', (e) => { const l = getSel(); if (l) { l.circle = e.target.checked; renderAll(); } });
@@ -3679,13 +3891,23 @@ function bindEvents() {
     state.showCutMarks = e.target.checked;
     renderA4Sheet();
   });
+  document.getElementById('showSheetShadows').addEventListener('change', (e) => {
+    state.showSheetShadows = e.target.checked;
+    renderA4Sheet();
+  });
 
   // Exports
   document.getElementById('downloadSvgBtn').addEventListener('click', downloadSvg);
   document.getElementById('downloadPngBtn').addEventListener('click', () => downloadHighResPng(false));
   document.getElementById('downloadBleedBtn').addEventListener('click', () => downloadHighResPng(true));
-  document.getElementById('printSheetBtn').addEventListener('click', () => window.print());
-  document.getElementById('printFromSheetBtn').addEventListener('click', () => window.print());
+  document.getElementById('printSheetBtn').addEventListener('click', () => {
+    renderA4Sheet();
+    window.print();
+  });
+  document.getElementById('printFromSheetBtn').addEventListener('click', () => {
+    renderA4Sheet();
+    window.print();
+  });
 }
 
 setupCanvasPointerEvents();

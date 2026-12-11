@@ -13,7 +13,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Poppins:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 
 <body>
@@ -177,6 +177,7 @@
             <button class="btn-mini" id="addPillBtn">+ Badge</button>
             <button class="btn-mini" id="addVegBtn">+ 100% Veg</button>
             <button class="btn-mini" id="addNonVegBtn">+ Non-Veg</button>
+            <button class="btn-mini" id="addFssaiBtn">+ FSSAI Lic.</button>
             <button class="btn-mini" id="addQrBtn">+ QR Code</button>
             <button class="btn-mini" id="addBarcodeBtn">+ Barcode</button>
             <button class="btn-mini" id="addDividerBtn">+ Line</button>
@@ -237,12 +238,8 @@
                 <span>Fold Guides</span>
               </label>
               <span id="foldPosControls" class="fold-pos-controls" hidden>
-                <input type="number" id="fold1Input" class="mini-num" min="1" max="185" step="0.5"
-                  title="Fold Line 1 (mm)" />
-                <span>/</span>
-                <input type="number" id="fold2Input" class="mini-num" min="1" max="185" step="0.5"
-                  title="Fold Line 2 (mm)" />
-                <span>mm</span>
+                <span id="foldInputsList" class="fold-inputs-list"></span>
+                <button type="button" id="addFoldBtn" class="zoom-btn fold-add-btn" title="Add fold line">+ Fold</button>
               </span>
               <label class="inline-check">
                 <input type="checkbox" id="showGridToggle" />
@@ -335,6 +332,10 @@
               <label class="inline-check">
                 <input type="checkbox" id="showCutMarks" checked />
                 <span>Cut Marks</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="showSheetShadows" />
+                <span>Shadows</span>
               </label>
               <button id="printFromSheetBtn" class="btn btn-primary">Print / Save PDF</button>
             </div>
@@ -480,7 +481,7 @@
                 <input type="number" id="inspLineHeight" min="0.9" max="2" step="0.05" />
               </div>
             </div>
-            <div class="field-row">
+            <div id="inspTextDirRow" class="field-row">
               <div class="field">
                 <label for="inspTextDir">Text Direction</label>
                 <select id="inspTextDir">
@@ -493,7 +494,7 @@
                 <input type="range" id="inspTextCurve" min="-80" max="80" step="5" value="0" />
               </div>
             </div>
-            <label class="inline-check">
+            <label id="inspUppercaseWrap" class="inline-check">
               <input type="checkbox" id="inspUppercase" />
               <span>Uppercase (AA)</span>
             </label>
@@ -536,6 +537,14 @@
                 <label for="inspShapeStroke">Border Color</label>
                 <input type="color" id="inspShapeStroke" />
               </div>
+            </div>
+          </div>
+
+          <!-- Divider / Line Color -->
+          <div id="inspDividerGroup" class="insp-group" hidden>
+            <div class="field">
+              <label for="inspDividerColor">Line Color</label>
+              <input type="color" id="inspDividerColor" />
             </div>
           </div>
 
@@ -612,7 +621,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=15"></script>
 </body>
 
 </html>
