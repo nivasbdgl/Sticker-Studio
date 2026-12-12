@@ -19,7 +19,11 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 
 ---
 ## Screenshot
-<img width="1917" height="897" alt="Screenshot 2026-12-11 at 9 48 17 AM" src="https://github.com/user-attachments/assets/09ecfcec-6159-4fc2-b92d-a9ab26ded42f" />
+#### Sticker Designer
+<img width="1898" height="1026" alt="Screenshot 2026-12-12 at 10 04 17 PM" src="https://github.com/user-attachments/assets/d9dbb7cc-e9dd-4300-8197-c662c4934199" />
+
+#### Menu Designer
+<img width="1904" height="1025" alt="Screenshot 2026-12-12 at 10 04 28 PM" src="https://github.com/user-attachments/assets/6165a3cf-d9df-41a5-9911-000074809eb8" />
 
 
 ## Features
