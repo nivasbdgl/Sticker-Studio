@@ -163,13 +163,31 @@
   let showGrid = false;
   let enableSnap = true;
   let menuViewMode = 'editor'; // 'editor' | 'sheet'
-  let activePageIdx = 0; // 0 = Page 1, 1 = Page 2
+  let activePageIdx = 0; // 0 = Page 1, 1+ = extra pages
   let copiedMenuStyle = null;
   const baseBounds = {}; // natural { cx, cy, x, y, w, h } per element id
 
+  function migratePages(s) {
+    if (!s || typeof s !== 'object') return s;
+    if (Array.isArray(s.page2Sections)) {
+      if (!Array.isArray(s.extraPages)) s.extraPages = [s.page2Sections];
+      delete s.page2Sections;
+    }
+    return s;
+  }
+
+  function getPages(s = state) {
+    return [s.sections, ...(Array.isArray(s.extraPages) ? s.extraPages : [])];
+  }
+
+  function getPageCount(s = state) {
+    return 1 + (Array.isArray(s.extraPages) ? s.extraPages.length : 0);
+  }
+
   function getActiveSections() {
-    if (activePageIdx === 1 && Array.isArray(state.page2Sections)) return state.page2Sections;
-    return state.sections;
+    const pages = getPages();
+    if (activePageIdx >= pages.length) activePageIdx = 0;
+    return pages[activePageIdx] || state.sections;
   }
 
   const el = {
@@ -177,8 +195,9 @@
     addSectionBtn: document.getElementById('addSectionBtn'),
     bulkImportBtn: document.getElementById('bulkImportBtn'),
     bulkPriceBtn: document.getElementById('bulkPriceBtn'),
-    menuPage2Tab: document.getElementById('menuPage2Tab'),
-    togglePage2Btn: document.getElementById('togglePage2Btn'),
+    menuPageTabs: document.getElementById('menuPageTabs'),
+    addPageBtn: document.getElementById('addPageBtn'),
+    removePageBtn: document.getElementById('removePageBtn'),
     exportWebMenuBtn: document.getElementById('exportWebMenuBtn'),
     saveBrandKitBtn: document.getElementById('saveBrandKitBtn'),
     loadBrandKitBtn: document.getElementById('loadBrandKitBtn'),
@@ -340,7 +359,7 @@
         if (parsed && Array.isArray(parsed.sections)) {
           parsed.transforms = parsed.transforms || {};
           parsed.customElements = parsed.customElements || [];
-          return parsed;
+          return migratePages(parsed);
         }
       }
     } catch (_) { /* ignore */ }
@@ -435,14 +454,31 @@
   }
 
   /* ======================== LEFT PANEL UI ======================== */
+  function renderPageTabs() {
+    if (!el.menuPageTabs) return;
+    const total = getPageCount();
+    if (activePageIdx >= total) activePageIdx = Math.max(0, total - 1);
+    el.menuPageTabs.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'seg-tab' + (i === activePageIdx ? ' active' : '');
+      btn.dataset.menuPage = String(i);
+      btn.textContent = total === 1 ? 'Page 1 (Front)' : `Page ${i + 1}`;
+      btn.onclick = () => {
+        activePageIdx = i;
+        renderSectionsUI(); renderMenuSvg();
+      };
+      el.menuPageTabs.appendChild(btn);
+    }
+    if (el.removePageBtn) {
+      el.removePageBtn.hidden = activePageIdx === 0 || total <= 1;
+    }
+  }
+
   function renderSectionsUI() {
     el.sectionsContainer.innerHTML = '';
-    const hasP2 = Array.isArray(state.page2Sections);
-    if (el.menuPage2Tab) el.menuPage2Tab.hidden = !hasP2;
-    if (el.togglePage2Btn) el.togglePage2Btn.textContent = hasP2 ? '− Page 2' : '+ Page 2';
-    document.querySelectorAll('[data-menu-page]').forEach(b => {
-      b.classList.toggle('active', Number(b.dataset.menuPage) === activePageIdx);
-    });
+    renderPageTabs();
     const activeSecs = getActiveSections();
     activeSecs.forEach((sec, sIdx) => {
       const card = document.createElement('div');
@@ -1453,9 +1489,15 @@
       savedList.forEach(entry => {
         if (entry?.data) mixPool.push(renderExternalSvg(entry.data, 0));
       });
-    } else if (Array.isArray(state.page2Sections) && state.page2Sections.length > 0) {
-      mixPool.push({ body: innerContent, vb: `0 0 ${fmt.w} ${fmt.h}` });
-      mixPool.push(renderExternalSvg(state, 1));
+    } else if (getPageCount(state) > 1) {
+      const totalP = getPageCount(state);
+      for (let p = 0; p < totalP; p++) {
+        if (p === activePageIdx) {
+          mixPool.push({ body: innerContent, vb: `0 0 ${fmt.w} ${fmt.h}` });
+        } else {
+          mixPool.push(renderExternalSvg(state, p));
+        }
+      }
     }
 
     for (let r = 0; r < layout.rows; r++) {
@@ -1836,28 +1878,29 @@
       saveState(true); renderSectionsUI(); renderMenuSvg();
     };
 
-    // Page 1 / Page 2 Switcher
-    document.querySelectorAll('[data-menu-page]').forEach((btn) => {
-      btn.onclick = () => {
-        activePageIdx = Number(btn.dataset.menuPage) || 0;
-        renderSectionsUI(); renderMenuSvg();
-      };
-    });
-    if (el.togglePage2Btn) {
-      el.togglePage2Btn.onclick = () => {
-        if (Array.isArray(state.page2Sections)) {
-          delete state.page2Sections;
-          activePageIdx = 0;
-          showToast('Page 2 removed');
-        } else {
-          state.page2Sections = [{
-            id: uid(), title: 'BEVERAGES & ADD-ONS', badge: '', collapsed: false,
-            items: [{ id: uid(), name: 'Artisan Cold Coffee', price: '130', note: '', tag: 'Bestseller', veg: 'veg', soldOut: false, hidden: false }],
-          }];
-          activePageIdx = 1;
-          showToast('Page 2 added');
-        }
+    // Multi-Page Add / Remove
+    if (el.addPageBtn) {
+      el.addPageBtn.onclick = () => {
+        state.extraPages = Array.isArray(state.extraPages) ? state.extraPages : [];
+        const newNum = state.extraPages.length + 2;
+        state.extraPages.push([{
+          id: uid(), title: newNum === 2 ? 'BEVERAGES & ADD-ONS' : `PAGE ${newNum} SPECIALS`, badge: '', collapsed: false,
+          items: [{ id: uid(), name: 'Artisan Cold Coffee', price: '130', note: '', tag: 'Bestseller', veg: 'veg', soldOut: false, hidden: false }],
+        }]);
+        activePageIdx = newNum - 1;
         saveState(true); renderSectionsUI(); renderMenuSvg();
+        showToast(`Page ${newNum} added`);
+      };
+    }
+    if (el.removePageBtn) {
+      el.removePageBtn.onclick = () => {
+        if (activePageIdx === 0 || !Array.isArray(state.extraPages)) return;
+        const removedNum = activePageIdx + 1;
+        state.extraPages.splice(activePageIdx - 1, 1);
+        if (state.extraPages.length === 0) delete state.extraPages;
+        activePageIdx = Math.max(0, activePageIdx - 1);
+        saveState(true); renderSectionsUI(); renderMenuSvg();
+        showToast(`Page ${removedNum} removed`);
       };
     }
 
@@ -1886,7 +1929,7 @@
     // Export Live Web Menu (.html)
     if (el.exportWebMenuBtn) {
       el.exportWebMenuBtn.onclick = () => {
-        const allSecs = [...state.sections, ...(Array.isArray(state.page2Sections) ? state.page2Sections : [])];
+        const allSecs = getPages().flat();
         const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>` +
           `<title>${esc(state.brand.name)} — Menu</title><style>` +
           `body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:${state.colors.bg};color:${state.colors.text};padding:18px;max-width:680px;margin:auto}` +
@@ -2270,15 +2313,15 @@
               renderSavedMenus();
             }
             if (parsed.current && Array.isArray(parsed.current.sections)) {
-              state = parsed.current;
+              state = migratePages(parsed.current);
               state.transforms = state.transforms || {};
               state.customElements = state.customElements || [];
             }
-            selectedId = null; saveState(true); renderSectionsUI(); renderThemeGrid(); syncRightPanel(); renderMenuSvg(); updateInspectorUI();
+            selectedId = null; activePageIdx = 0; saveState(true); renderSectionsUI(); renderThemeGrid(); syncRightPanel(); renderMenuSvg(); updateInspectorUI();
             showToast('Menu library imported');
           } else if (parsed && Array.isArray(parsed.sections)) {
-            state = parsed; state.transforms = state.transforms || {}; state.customElements = state.customElements || [];
-            selectedId = null; saveState(true); renderSectionsUI(); renderThemeGrid(); syncRightPanel(); renderMenuSvg(); updateInspectorUI();
+            state = migratePages(parsed); state.transforms = state.transforms || {}; state.customElements = state.customElements || [];
+            selectedId = null; activePageIdx = 0; saveState(true); renderSectionsUI(); renderThemeGrid(); syncRightPanel(); renderMenuSvg(); updateInspectorUI();
             showToast('Menu JSON imported');
           }
         } catch (_) { showToast('Invalid JSON file'); }

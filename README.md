@@ -2,7 +2,7 @@
 
 **A browser-based packaging label, sticker strip, tamper-seal, and dynamic menu designer with 1:1 A4/US Letter print sheet generation and print-ready SVG / 300 DPI PNG export.**
 
-Zero build tools, zero backend, and zero dependencies to install — runs completely in the browser using vanilla HTML, CSS, and JavaScript.
+Zero build tools, zero backend, and zero dependencies to install — runs completely in the browser using vanilla HTML, CSS, and JavaScript. Built for home bakers, cloud kitchens, and small-batch makers who need fast, print-ready labels and dynamic menus without subscription design tools.
 
 ---
 
@@ -28,14 +28,13 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 - **6 Standard Business Layouts:** One-click templates for **Horizontal Strip (`105 × 32 mm`)**, **Vertical Seal (`34 × 105 mm`)**, **Square Jar (`60 × 60 mm`)**, **Round Seal (`50 × 50 mm`)**, **SKU / Barcode (`100 × 44 mm`)**, and **Wrap Seal (`140 × 26 mm`)** — plus custom dimensions from `20 mm` up to `190 mm`.
 - **Smart Snapping & Dynamic Fold Guides:** Toggleable `2mm Safe Zone` overlay, `mm Grid` (1 mm / 5 mm), dynamic `Fold Guides` (add `+ Fold`, remove `×`, or drag directly on canvas for wrap-around seals), and `Smart Snap` alignment to canvas edges and centerlines.
 - **Context-Aware Element Inspector:** Dynamically shows only the controls relevant to the selected element (Text, Badge, Veg/Non-Veg, FSSAI, Line Color, Shape, QR, Barcode, or Image), plus 6-way edge alignment (`Left`, `Center`, `Right`, `Top`, `Middle`, `Bottom`), layer lock/hide/duplicate/reorder, opacity (`10%–100%`), and rotation (`-180°` to `180°`).
-- **Mobile-Friendly Studio:** Responsive canvas-first layout on phones and tablets with a **Tools & Theme / Inspector / Full Canvas** switcher, touch-friendly drag/resize/rotate handles, and automatic fit-to-screen zoom.
+- **Mobile-Friendly Studio:** Responsive layout on phones and tablets across both designers (`Tools & Theme / Inspector / Full Canvas` on Sticker Designer; `Menu & Elements / Canvas / Style & Layout` on Menu Designer), with touch-scrollable canvases, touch-friendly drag/resize/rotate handles, and automatic fit-to-screen zoom.
 - **Undo / Redo History:** Full undo/redo support across canvas edits.
 
 ### 2. Brand, Themes & Textures
 - **Custom Brand Logo & Blank Minimal:** Upload your own logo (optionally framed in a circular medallion or flipped horizontally/vertically) or start from a clean **Blank Minimal** canvas.
 - **8 Curated Color Themes:** Royal Plum & Gold, Ivory & Lavender, Obsidian & Gold, Espresso & Cream, Rose Gold & Blush, Pistachio & Sage, Festive Maroon & Gold, and Kraft & Charcoal — plus custom background & accent color pickers.
 - **Corner, Frame & Texture Styles:** Soft rounded, sharp, or pill corners; single hairline, double royal, or frameless inner borders; and 5 built-in SVG background textures (**Kraft Grain**, **Fine Linen**, **Polka Dots**, **Diagonal**, **Soft Marble**) that export cleanly in SVG and 300 DPI PNG.
-- **Custom Brand Logo:** Upload your own logo and optionally frame it in a circular medallion or flip it horizontally/vertically.
 
 ### 3. Rich Design Elements
 - **Typography & Text Shadow:** 7 curated Google Fonts (`Cormorant Garamond`, `Playfair Display`, `Cinzel`, `Great Vibes`, `Lora`, `DM Sans`, `Poppins`), auto-fit text sizing, Uppercase (`AA`) toggle, letter spacing, line height, horizontal/vertical text direction, curved/arched text (`-80°` to `80°`), and customizable **Text Shadow** (color, blur, X/Y offset) across canvas, SVG, and 300 DPI PNG exports.
@@ -58,6 +57,13 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 - **Save, Reuse & Full Library Backup:** Auto-saves your workspace to `localStorage`, lets you save named designs locally, and supports **Export** (single design `.json`), **Export All** (full saved library + current canvas `.json` backup), and **Import** (auto-detects single designs or full library backups).
 - **Offline PWA Support:** Includes `manifest.json` and a network-first Service Worker (`sw.js`) so the app can be installed on desktop/mobile and used offline when served over HTTP/HTTPS.
 
+### 6. Dynamic Menu Designer (`menu.html`)
+- **Print & Social Formats:** One-click presets for **A4 Landscape/Portrait**, **A5 Landscape/Portrait**, **Square Social (`1080 × 1080 px`)**, **Vertical Story (`1080 × 1920 px`)**, and custom `mm` / `px` dimensions.
+- **Multi-Page Menus & Fast Editing:** Build single- or multi-page menus (`+ Page` to add 2, 3, or more pages; `✕` to remove extra pages) with **Sections & Dishes**, **Bulk Paste** import, one-click **Adjust Prices**, Veg/Egg/Non-Veg indicators, **Sold Out** / **Hide** toggles, dish thumbnail photos, customizable columns, card styles, and dotted/dashed price leaders.
+- **Shared Brand Kit Sync:** Save your logo, brand name, colors, and contact details once and sync them seamlessly between the **Label & Seal Designer** and **Menu Designer** (`brand-kit.js`).
+- **Copy/Paste Style & Freeform Elements:** Copy theme/typography/brand styling across menus while keeping items intact, add custom shapes/badges/icons/dividers/images, and arrange menus onto A4/Letter **Print Sheets**.
+- **Export Live Web Menu (`.html`):** Generate a self-contained, mobile-friendly HTML menu file ready to host on GitHub Pages or link directly from your packaging QR codes.
+
 ---
 
 ## Setup & Running Locally
@@ -70,8 +76,8 @@ Using a local server ensures browser features like `<canvas>` image exports, fon
 
 ```bash
 # Clone the repository
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/nivas-baskaran/presskit-studio.git
+cd presskit-studio
 
 # Start any static server (pick one):
 python3 -m http.server 8080
@@ -90,7 +96,7 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
 1. Push this repository to GitHub.
 2. Go to **Settings → Pages** in your GitHub repository.
 3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
-4. Your app will be live at `https://<your-username>.github.io/<your-repo>/`.
+4. Your app will be live at `https://nivas-baskaran.github.io/presskit-studio/`.
 
 ---
 
@@ -112,6 +118,10 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
 4. **Save & Back Up Designs**
    - Enter a name under **Save & Reuse Designs** and click **Save** to store it in your browser.
    - Use **Export** to save the active design as `.json`, **Export All** to back up your entire saved designs library + current canvas, and **Import** to restore either a single design or a full library backup.
+
+5. **Design & Publish Dynamic Menus (`menu.html`)**
+   - Switch to **Menu Designer** in the top navigation bar and click **Load Brand Kit** (after clicking **Save Brand Kit** in the Label Designer) to sync your logo, brand name, and colors.
+   - Add sections and dishes manually or via **Bulk Paste**, add extra pages with **+ Page**, choose a print or social format (or switch to **Print Sheet**), and export as **SVG**, **300 DPI PNG**, **Print / Save PDF**, or **Export Live Web Menu (`.html`)** for QR-code sharing.
 
 ---
 
@@ -154,7 +164,7 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
 
 ## Dependencies
 
-All external dependencies are loaded via CDN in `index.html`:
+All external dependencies are loaded via CDN in `index.html` and `menu.html`:
 - [qrcode-generator](https://www.npmjs.com/package/qrcode-generator) (`1.4.4`) — Client-side QR code generation
 - [JsBarcode](https://www.npmjs.com/package/jsbarcode) (`3.11.6`) — Code 128 barcode generation
 - [Google Fonts](https://fonts.google.com/) — `Cinzel`, `Cormorant Garamond`, `DM Sans`, `Great Vibes`, `Lora`, `Playfair Display`, `Poppins`

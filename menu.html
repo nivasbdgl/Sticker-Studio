@@ -13,8 +13,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Poppins:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=31" />
-  <link rel="stylesheet" href="menu.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="menu.css?v=6" />
 </head>
 
 <body>
@@ -123,11 +123,11 @@
           </div>
 
           <div class="menu-page-bar">
-            <div class="seg-tabs" id="menuPageTabs" role="tablist" aria-label="Menu Pages">
-              <button type="button" class="seg-tab active" data-menu-page="0">Page 1 (Front)</button>
-              <button type="button" class="seg-tab" data-menu-page="1" id="menuPage2Tab" hidden>Page 2 (Back)</button>
+            <div class="seg-tabs menu-page-tabs" id="menuPageTabs" role="tablist" aria-label="Menu Pages"></div>
+            <div class="menu-page-actions">
+              <button type="button" id="addPageBtn" class="btn btn-secondary btn-xs" title="Add another menu page">+ Page</button>
+              <button type="button" id="removePageBtn" class="btn btn-ghost btn-xs" title="Remove current page" hidden>✕</button>
             </div>
-            <button type="button" id="togglePage2Btn" class="btn btn-secondary btn-xs">+ Page 2</button>
           </div>
 
           <div id="sectionsContainer" class="sections-container"></div>
@@ -704,7 +704,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="brand-kit.js?v=1"></script>
-  <script src="menu.js?v=5"></script>
+  <script src="menu.js?v=6"></script>
 </body>
 
 </html>
