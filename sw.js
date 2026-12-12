@@ -1,11 +1,15 @@
-const CACHE_NAME = 'sticker-strip-studio-v24';
+const CACHE_NAME = 'presskit-studio-v36';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=24',
-  './app.js?v=24',
+  './menu.html',
+  './styles.css?v=29',
+  './menu.css?v=3',
+  './brand-kit.js?v=1',
+  './app.js?v=29',
+  './menu.js?v=5',
   './manifest.json',
-  './assets/app-logo-geometric.jpg?v=2',
+  './assets/presskit-logo.jpg?v=1',
   './assets/fssai-logo.png?v=2',
 ];
 

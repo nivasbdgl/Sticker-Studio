@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu Designer — Presskit Studio</title>
+  <meta name="theme-color" content="#895490" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="assets/presskit-logo.jpg?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="menu.css?v=3" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <img src="assets/presskit-logo.jpg?v=1" alt="Presskit Studio Logo" class="topbar-logo" />
+        <div>
+          <h1>Presskit Studio</h1>
+          <p>Dynamic Menu Designer • Drag, scale &amp; rotate • Print, SVG &amp; 300 DPI PNG</p>
+        </div>
+      </div>
+
+      <nav class="view-tabs" role="tablist" aria-label="Studio Modes">
+        <a href="index.html" class="tab-btn" role="tab" aria-selected="false">Sticker Designer</a>
+        <a href="menu.html" class="tab-btn active" role="tab" aria-selected="true">Menu Designer</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="btn-group-pill" role="group" aria-label="History">
+          <button id="menuUndoBtn" class="btn btn-icon" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+          </button>
+          <span class="pill-sep"></span>
+          <button id="menuRedoBtn" class="btn btn-icon" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 14 5-5-5-5" />
+              <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+            </svg>
+          </button>
+        </div>
+        <div class="action-cluster">
+          <button id="menuDownloadSvgBtn" class="btn btn-secondary" title="Download scalable vector SVG">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>SVG</span>
+          </button>
+          <button id="menuDownloadPngBtn" class="btn btn-secondary" title="Download 300 DPI PNG">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            <span>300 DPI PNG</span>
+          </button>
+        </div>
+        <button id="menuPrintBtn" class="btn btn-primary" title="Print or Save as PDF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect width="12" height="8" x="6" y="14" />
+          </svg>
+          <span>Print / PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="editor-layout menu-editor-layout" data-mobile-panel="left">
+      <!-- Mobile Panel Switcher -->
+      <div id="menuMobileBar" class="mobile-panel-bar no-print" role="tablist" aria-label="Menu Panels">
+        <button type="button" class="mobile-panel-btn active" data-panel="left" role="tab" aria-selected="true">
+          <span>Menu &amp; Elements</span>
+        </button>
+        <button type="button" class="mobile-panel-btn" data-panel="center" role="tab" aria-selected="false">
+          <span>Canvas</span>
+        </button>
+        <button type="button" class="mobile-panel-btn" data-panel="right" role="tab" aria-selected="false">
+          <span>Design &amp; Inspector</span>
+        </button>
+      </div>
+
+      <!-- LEFT PANEL: Tabbed Menu Items + Elements + Saved -->
+      <aside class="panel panel-left menu-panel-left no-print">
+        <div class="seg-tabs seg-tabs-3" role="tablist" aria-label="Left Panel Tabs">
+          <button type="button" class="seg-tab active" data-left-tab="items">Menu Items</button>
+          <button type="button" class="seg-tab" data-left-tab="elements">Elements</button>
+          <button type="button" class="seg-tab" data-left-tab="saved">Saved</button>
+        </div>
+
+        <!-- TAB 1: MENU ITEMS -->
+        <div id="leftTabItems" class="left-tab-pane">
+          <div class="menu-panel-header">
+            <div>
+              <h2>Sections &amp; Dishes</h2>
+              <p class="muted-hint">Add, edit, or toggle Sold Out — layout auto-fits.</p>
+            </div>
+            <button type="button" id="addSectionBtn" class="btn btn-primary btn-xs">+ Section</button>
+          </div>
+
+          <div class="menu-quick-toolbar">
+            <button type="button" id="bulkImportBtn" class="btn btn-secondary btn-xs">Bulk Paste</button>
+            <button type="button" id="bulkPriceBtn" class="btn btn-secondary btn-xs" title="Increase or decrease all item prices">Adjust Prices</button>
+            <button type="button" id="resetMenuBtn" class="btn btn-ghost btn-xs">Reset Sample</button>
+          </div>
+
+          <div class="menu-page-bar">
+            <div class="seg-tabs" id="menuPageTabs" role="tablist" aria-label="Menu Pages">
+              <button type="button" class="seg-tab active" data-menu-page="0">Page 1 (Front)</button>
+              <button type="button" class="seg-tab" data-menu-page="1" id="menuPage2Tab" hidden>Page 2 (Back)</button>
+            </div>
+            <button type="button" id="togglePage2Btn" class="btn btn-secondary btn-xs">+ Page 2</button>
+          </div>
+
+          <div id="sectionsContainer" class="sections-container"></div>
+        </div>
+
+        <!-- TAB 2: ELEMENTS & LAYERS -->
+        <div id="leftTabElements" class="left-tab-pane" hidden>
+          <div class="panel-section">
+            <h3>Add Elements</h3>
+            <div class="elements-grid">
+              <button type="button" id="addCustomTextBtn" class="elem-tile"><span>T</span><small>Text</small></button>
+              <button type="button" id="addCustomBadgeBtn" class="elem-tile"><span>🏷</span><small>Badge</small></button>
+              <button type="button" id="addCustomVegBtn" class="elem-tile"><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="3" fill="none" stroke="#138808" stroke-width="2.5"/><circle cx="12" cy="12" r="5.5" fill="#138808"/></svg></span><small>100% Veg</small></button>
+              <button type="button" id="addCustomNonVegBtn" class="elem-tile"><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="3" fill="none" stroke="#9b2c1a" stroke-width="2.5"/><polygon points="12,6 18.2,17.5 5.8,17.5" fill="#9b2c1a"/></svg></span><small>Non-Veg</small></button>
+              <button type="button" id="addCustomCircleBtn" class="elem-tile"><span>●</span><small>Circle</small></button>
+              <button type="button" id="addCustomRingBtn" class="elem-tile"><span>◯</span><small>Ring</small></button>
+              <button type="button" id="addCustomRectBtn" class="elem-tile"><span>▭</span><small>Box</small></button>
+              <button type="button" id="addCustomBlobBtn" class="elem-tile"><span>☁</span><small>Blob</small></button>
+              <button type="button" id="addCustomIconBtn" class="elem-tile"><span>★</span><small>Icon</small></button>
+              <button type="button" id="addCustomLineBtn" class="elem-tile"><span>―</span><small>Divider</small></button>
+              <button type="button" id="addCustomImageBtn" class="elem-tile"><span>🖼</span><small>Image</small></button>
+            </div>
+            <input type="file" id="customImageFileInput" accept="image/png,image/svg+xml,image/webp,image/*" hidden />
+          </div>
+
+          <div class="panel-section">
+            <div class="saved-menus-head">
+              <h3>Canvas Layers</h3>
+              <span class="muted-hint">Click to select</span>
+            </div>
+            <div id="layersList" class="layers-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SAVED & BACKUP -->
+        <div id="leftTabSaved" class="left-tab-pane" hidden>
+          <div class="panel-section">
+            <h3>Save &amp; Reuse Menus</h3>
+            <div class="save-row">
+              <input type="text" id="menuSaveNameInput" placeholder="Menu name..." maxlength="32" />
+              <button type="button" id="saveNamedMenuBtn" class="btn btn-primary btn-xs" title="Save or overwrite by name">Save</button>
+              <button type="button" id="saveAsNewMenuBtn" class="btn btn-secondary btn-xs" title="Save as a separate new menu">Save New</button>
+            </div>
+            <div id="savedMenusList" class="saved-menus-list"></div>
+          </div>
+
+          <div class="panel-section">
+            <h3>Copy, Paste &amp; Backup</h3>
+            <div class="field-row-2">
+              <button type="button" id="copyMenuStyleBtn" class="btn btn-secondary btn-xs" title="Copy page size, colors, theme, fonts &amp; brand style">Copy Style</button>
+              <button type="button" id="pasteMenuStyleBtn" class="btn btn-secondary btn-xs" disabled title="Paste copied style onto current menu while keeping items">Paste Style</button>
+            </div>
+            <div class="btn-grid-3">
+              <button type="button" id="exportMenuJsonBtn" class="btn btn-secondary btn-xs" title="Export current menu JSON">Export</button>
+              <button type="button" id="exportAllMenusJsonBtn" class="btn btn-secondary btn-xs" title="Export all saved menus + current menu">Export All</button>
+              <button type="button" id="importMenuJsonBtn" class="btn btn-secondary btn-xs" title="Import single menu or full backup">Import</button>
+            </div>
+            <input type="file" id="importMenuJsonInput" accept="application/json,.json" hidden />
+            <button type="button" id="exportWebMenuBtn" class="btn btn-primary btn-xs" style="width:100%;" title="Export a mobile-friendly single-file live HTML menu for QR links &amp; GitHub Pages">Export Live Web Menu (.html)</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: Menu Editor + Print Sheet Preview -->
+      <main class="canvas-stage menu-stage">
+        <div class="stage-toolbar no-print">
+          <div class="stage-info">
+            <div class="seg-tabs stage-mode-tabs" role="tablist" aria-label="Menu View Mode">
+              <button type="button" class="seg-tab active" data-menu-view="editor">Menu Editor</button>
+              <button type="button" class="seg-tab" data-menu-view="sheet">Print Sheet</button>
+            </div>
+            <span id="menuSizeBadge" class="size-pill">A4 Landscape</span>
+            <span id="menuStatsBadge" class="size-pill size-pill-muted">3 Sections • 12 Items</span>
+          </div>
+
+          <div id="editorStageTools" class="stage-right-tools">
+            <label class="mini-toggle" title="Show alignment grid">
+              <input type="checkbox" id="menuGridToggle" />
+              <span>Grid</span>
+            </label>
+            <label class="mini-toggle" title="Snap to centerlines &amp; edges">
+              <input type="checkbox" id="menuSnapToggle" checked />
+              <span>Snap</span>
+            </label>
+            <button type="button" id="resetTransformsBtn" class="btn btn-ghost btn-xs" title="Reset all element positions, scales &amp; rotations">Reset Layout</button>
+            <div class="stage-zoom">
+              <button type="button" id="menuZoomOutBtn" class="btn btn-icon btn-xs" title="Zoom Out">−</button>
+              <span id="menuZoomLabel" class="zoom-label">Fit</span>
+              <button type="button" id="menuZoomInBtn" class="btn btn-icon btn-xs" title="Zoom In">+</button>
+              <button type="button" id="menuZoomFitBtn" class="btn btn-secondary btn-xs">Fit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 1: INTERACTIVE MENU EDITOR -->
+        <div id="menuArtboardWrap" class="menu-artboard-wrap">
+          <div id="menuArtboardShadow" class="menu-artboard-shadow">
+            <svg id="menuArtboard" xmlns="http://www.w3.org/2000/svg" role="img"
+              aria-label="Interactive Menu Canvas"></svg>
+            <!-- Interactive Selection, Scale & Rotate Overlay -->
+            <div id="menuCanvasOverlay" class="menu-canvas-overlay no-print">
+              <div id="snapLineV" class="snap-guide snap-guide-v" hidden></div>
+              <div id="snapLineH" class="snap-guide snap-guide-h" hidden></div>
+              <div id="selectionBox" class="selection-box" hidden>
+                <div class="rot-stem"></div>
+                <button type="button" class="handle handle-rot" data-handle="rot" title="Drag to rotate">⟳</button>
+                <div class="handle handle-nw" data-handle="nw"></div>
+                <div class="handle handle-ne" data-handle="ne"></div>
+                <div class="handle handle-sw" data-handle="sw"></div>
+                <div class="handle handle-se" data-handle="se"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: MENU PRINT SHEET PREVIEW -->
+        <div id="menuSheetView" class="menu-sheet-view" hidden>
+          <div class="menu-sheet-controls no-print">
+            <label class="sheet-ctrl">
+              <span>Paper</span>
+              <select id="menuSheetPaper">
+                <option value="a4">A4 (210 × 297 mm)</option>
+                <option value="letter">US Letter (215.9 × 279.4 mm)</option>
+              </select>
+            </label>
+            <label class="sheet-ctrl">
+              <span>Orientation</span>
+              <select id="menuSheetOrient">
+                <option value="auto">Auto-Fit</option>
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+            <label class="sheet-ctrl">
+              <span>Mode</span>
+              <select id="menuSheetMode">
+                <option value="repeat">Repeat Current</option>
+                <option value="mix">Equal Mix (Saved)</option>
+              </select>
+            </label>
+            <label class="sheet-ctrl">
+              <span>Margin (mm)</span>
+              <input type="number" id="menuSheetMargin" min="0" max="20" step="1" value="6" />
+            </label>
+            <label class="sheet-ctrl">
+              <span>Gap (mm)</span>
+              <input type="number" id="menuSheetGap" min="0" max="15" step="1" value="4" />
+            </label>
+            <label class="mini-toggle">
+              <input type="checkbox" id="menuSheetCutMarks" checked />
+              <span>Cut Marks</span>
+            </label>
+            <span id="menuSheetSummary" class="size-pill size-pill-muted">1 per sheet</span>
+          </div>
+
+          <div class="menu-sheet-scroll">
+            <div id="menuSheetPage" class="menu-sheet-page">
+              <svg id="menuSheetSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Menu Print Sheet Preview"></svg>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT PANEL: Focused Element Inspector OR Tabbed Design Settings -->
+      <aside class="panel panel-right menu-panel-right no-print">
+        <!-- Context-Aware Element Inspector (ONLY visible when an element is selected) -->
+        <div id="menuElementInspector" class="panel-section inspector-card" hidden>
+          <button type="button" id="inspDeselectBtn" class="btn btn-ghost btn-xs back-link-btn">← Back to Design Settings</button>
+          <div class="inspector-head">
+            <h3 id="inspectorTitle">Selected Element</h3>
+            <div class="inspector-head-btns">
+              <button type="button" id="inspLockBtn" class="mini-icon-btn" title="Lock / Unlock">🔓</button>
+              <button type="button" id="inspResetBtn" class="mini-icon-btn" title="Reset Transform">↺</button>
+              <button type="button" id="inspDupBtn" class="mini-icon-btn" title="Duplicate" hidden>⧉</button>
+              <button type="button" id="inspDelBtn" class="mini-icon-btn danger" title="Delete" hidden>✕</button>
+            </div>
+          </div>
+
+          <!-- 6-Way Alignment -->
+          <div class="align-grid" aria-label="Align Element">
+            <button type="button" class="btn btn-secondary btn-xs" data-align="left" title="Align Left">◧ L</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-align="center" title="Center Horizontally">◫ C</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-align="right" title="Align Right">◨ R</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-align="top" title="Align Top">⊤ T</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-align="middle" title="Center Vertically">⊟ M</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-align="bottom" title="Align Bottom">⊥ B</button>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="inspX">Offset X (px)</label>
+              <input type="number" id="inspX" step="2" />
+            </div>
+            <div class="field-group">
+              <label for="inspY">Offset Y (px)</label>
+              <input type="number" id="inspY" step="2" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="inspScale">Scale (<span id="inspScaleVal">100%</span>)</label>
+            <input type="range" id="inspScale" min="30" max="300" step="5" value="100" />
+          </div>
+
+          <div class="field-group">
+            <label for="inspRot">Rotation (<span id="inspRotVal">0°</span>)</label>
+            <input type="range" id="inspRot" min="-180" max="180" step="1" value="0" />
+          </div>
+
+          <div class="field-group">
+            <label for="inspOpacity">Opacity (<span id="inspOpacityVal">100%</span>)</label>
+            <input type="range" id="inspOpacity" min="5" max="100" step="5" value="100" />
+          </div>
+
+          <!-- Style & Content Properties (All Elements) -->
+          <div id="inspCustomProps" class="nested-fields">
+            <div class="field-group" id="inspTextWrap">
+              <label for="inspText">Text / Label</label>
+              <input type="text" id="inspText" />
+            </div>
+            <div class="field-group" id="inspIconWrap" hidden>
+              <label for="inspIconSelect">Icon</label>
+              <select id="inspIconSelect">
+                <option value="star">★ Star</option>
+                <option value="heart">♥ Heart</option>
+                <option value="crown">♛ Crown</option>
+                <option value="leaf">✿ Leaf / Vegan</option>
+                <option value="coffee">☕ Coffee / Café</option>
+                <option value="sparkle">✦ Sparkle</option>
+              </select>
+            </div>
+            <div class="field-group" id="inspFontFamilyWrap">
+              <label for="inspFontFamily">Font Family</label>
+              <select id="inspFontFamily">
+                <option value="">Theme Default</option>
+                <option value="'Poppins', sans-serif">Poppins</option>
+                <option value="'DM Sans', sans-serif">DM Sans</option>
+                <option value="'Playfair Display', serif">Playfair Display</option>
+                <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+                <option value="'Cinzel', serif">Cinzel</option>
+                <option value="'Lora', serif">Lora</option>
+                <option value="'Great Vibes', cursive">Great Vibes</option>
+              </select>
+            </div>
+            <div class="field-row-2">
+              <div class="field-group" id="inspColorWrap">
+                <label for="inspColor">Color</label>
+                <input type="color" id="inspColor" />
+              </div>
+              <div class="field-group" id="inspBgColorWrap" hidden>
+                <label for="inspBgColor">Fill / Bg</label>
+                <input type="color" id="inspBgColor" />
+              </div>
+              <div class="field-group" id="inspIconColorWrap" hidden>
+                <label for="inspIconColor">Icon Color</label>
+                <input type="color" id="inspIconColor" />
+              </div>
+              <div class="field-group" id="inspFontSizeWrap">
+                <label for="inspFontSize">Size (px)</label>
+                <input type="number" id="inspFontSize" min="8" max="160" step="1" />
+              </div>
+            </div>
+            <div class="field-row-2" id="inspTextStyleRow">
+              <label class="inline-check">
+                <input type="checkbox" id="inspUppercaseCheck" />
+                <span>Uppercase</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="inspShadowCheck" />
+                <span>Shadow</span>
+              </label>
+            </div>
+            <label id="inspShowIconsWrap" class="inline-check" hidden>
+              <input type="checkbox" id="inspShowIcons" checked />
+              <span>Show Icons</span>
+            </label>
+            <div class="field-row-2" id="inspShapeRow" hidden>
+              <div class="field-group">
+                <label for="inspStrokeWidth">Border (px)</label>
+                <input type="number" id="inspStrokeWidth" min="0" max="20" step="1" value="0" />
+              </div>
+              <div class="field-group">
+                <label for="inspPlacement">Layer Level</label>
+                <select id="inspPlacement">
+                  <option value="bg">Background</option>
+                  <option value="fg">Foreground</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row-2" id="inspLayerOrderRow">
+              <button type="button" id="inspLayerUp" class="btn btn-secondary btn-xs">Bring Forward</button>
+              <button type="button" id="inspLayerDown" class="btn btn-secondary btn-xs">Send Backward</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- General Design Settings (Tabbed, shown when nothing is selected) -->
+        <div id="menuGeneralInspector" class="general-inspector-wrap">
+          <div class="seg-tabs seg-tabs-3" role="tablist" aria-label="Design Settings Tabs">
+            <button type="button" class="seg-tab active" data-right-tab="layout">Layout</button>
+            <button type="button" class="seg-tab" data-right-tab="style">Style &amp; Bg</button>
+            <button type="button" class="seg-tab" data-right-tab="brand">Brand &amp; QR</button>
+          </div>
+
+          <!-- RIGHT TAB 1: LAYOUT -->
+          <div id="rightTabLayout" class="right-tab-pane">
+            <div class="panel-section">
+              <h3>Page Format</h3>
+              <div class="field-group">
+                <label for="menuPageSize">Format &amp; Orientation</label>
+                <select id="menuPageSize">
+                  <option value="a4-landscape">A4 Landscape (297 × 210 mm)</option>
+                  <option value="a4-portrait">A4 Portrait (210 × 297 mm)</option>
+                  <option value="a5-landscape">A5 Landscape (210 × 148 mm)</option>
+                  <option value="a5-portrait">A5 Portrait (148 × 210 mm)</option>
+                  <option value="square-ig">Square Social (1080 × 1080 px)</option>
+                  <option value="story-ig">Vertical Story (1080 × 1920 px)</option>
+                  <option value="custom">Custom Size…</option>
+                </select>
+              </div>
+
+              <div id="customSizeFields" class="nested-fields" hidden>
+                <div class="field-row-3">
+                  <div class="field-group">
+                    <label for="customWidthInput">Width</label>
+                    <input type="number" id="customWidthInput" min="50" max="4000" step="1" value="250" />
+                  </div>
+                  <div class="field-group">
+                    <label for="customHeightInput">Height</label>
+                    <input type="number" id="customHeightInput" min="50" max="4000" step="1" value="180" />
+                  </div>
+                  <div class="field-group">
+                    <label for="customUnitSelect">Unit</label>
+                    <select id="customUnitSelect">
+                      <option value="mm">mm</option>
+                      <option value="px">px</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Menu Structure</h3>
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="menuColumns">Columns</label>
+                  <select id="menuColumns">
+                    <option value="auto">Auto</option>
+                    <option value="1">1 Column</option>
+                    <option value="2">2 Columns</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="menuFontPairing">Typography</label>
+                  <select id="menuFontPairing">
+                    <option value="poppins">Poppins + DM Sans</option>
+                    <option value="playfair">Playfair + DM Sans</option>
+                    <option value="cormorant">Cormorant + Lora</option>
+                    <option value="cinzel">Cinzel + Poppins</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="menuCardStyle">Card Style</label>
+                  <select id="menuCardStyle">
+                    <option value="outline">Rounded Outline</option>
+                    <option value="filled">Soft Filled</option>
+                    <option value="minimal">Minimal Line</option>
+                    <option value="none">Borderless</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="menuLeaderStyle">Price Leaders</label>
+                  <select id="menuLeaderStyle">
+                    <option value="none">None</option>
+                    <option value="dotted">Dotted (····)</option>
+                    <option value="dashed">Dashed (- - -)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="menuFontScale">Text &amp; Row Scale (<span id="menuFontScaleVal">100%</span>)</label>
+                <input type="range" id="menuFontScale" min="75" max="125" step="5" value="100" />
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT TAB 2: STYLE & BG -->
+          <div id="rightTabStyle" class="right-tab-pane" hidden>
+            <div class="panel-section">
+              <h3>Color Theme</h3>
+              <div id="menuThemeGrid" class="menu-theme-grid"></div>
+              <div class="color-pickers-grid">
+                <label class="color-chip">
+                  <span>Canvas</span>
+                  <input type="color" id="colorBg" />
+                </label>
+                <label class="color-chip">
+                  <span>Primary</span>
+                  <input type="color" id="colorPrimary" />
+                </label>
+                <label class="color-chip">
+                  <span>Accent</span>
+                  <input type="color" id="colorAccent" />
+                </label>
+                <label class="color-chip">
+                  <span>Text</span>
+                  <input type="color" id="colorText" />
+                </label>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Texture &amp; Page Frame</h3>
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="menuTexture">Bg Texture</label>
+                  <select id="menuTexture">
+                    <option value="none">None</option>
+                    <option value="dots">Polka Dots</option>
+                    <option value="linen">Fine Linen</option>
+                    <option value="diagonal">Diagonal</option>
+                    <option value="sparkles">Sparkles</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="menuBorderFrame">Page Frame</label>
+                  <select id="menuBorderFrame">
+                    <option value="none">None</option>
+                    <option value="single">Single Hairline</option>
+                    <option value="double">Double Classic</option>
+                  </select>
+                </div>
+              </div>
+              <p class="muted-hint">Tip: Click any background circle on the canvas to move, scale, recolor, or delete it.</p>
+            </div>
+          </div>
+
+          <!-- RIGHT TAB 3: BRAND & QR -->
+          <div id="rightTabBrand" class="right-tab-pane" hidden>
+            <div class="panel-section">
+              <h3>Brand &amp; Logo</h3>
+              <div class="field-group">
+                <label for="brandNameInput">Business / Café Name</label>
+                <input type="text" id="brandNameInput" placeholder="e.g. Velvet Crumb Café" />
+              </div>
+              <div class="field-group">
+                <label for="brandTaglineInput">Tagline</label>
+                <input type="text" id="brandTaglineInput" placeholder="e.g. Small-batch artisan bakes" />
+              </div>
+              <div class="field-row-2">
+                <div class="field-group">
+                  <label for="brandCurrencyInput">Currency</label>
+                  <input type="text" id="brandCurrencyInput" maxlength="4" placeholder="₹" />
+                </div>
+                <div class="field-group">
+                  <label for="brandLogoFrame">Logo Style</label>
+                  <select id="brandLogoFrame">
+                    <option value="plain">No Frame (Transparent)</option>
+                    <option value="circle">Circle Medallion</option>
+                    <option value="rounded">Rounded</option>
+                  </select>
+                </div>
+              </div>
+              <label class="inline-check" title="Automatically make white or solid backgrounds transparent on upload">
+                <input type="checkbox" id="removeLogoBgCheck" />
+                <span>Auto-remove solid background</span>
+              </label>
+              <div class="logo-upload-row">
+                <button type="button" id="uploadBrandLogoBtn" class="btn btn-secondary btn-xs">Upload Logo</button>
+                <button type="button" id="stripBgNowBtn" class="btn btn-secondary btn-xs" hidden>Remove Bg</button>
+                <button type="button" id="removeBrandLogoBtn" class="btn btn-ghost btn-xs">Default</button>
+                <input type="file" id="brandLogoFileInput" accept="image/png,image/svg+xml,image/webp,image/*" hidden />
+              </div>
+              <div class="field-row-2">
+                <button type="button" id="saveBrandKitBtn" class="btn btn-secondary btn-xs" title="Share logo, name, colors &amp; contacts with Sticker Designer">Save Brand Kit</button>
+                <button type="button" id="loadBrandKitBtn" class="btn btn-secondary btn-xs" title="Load shared Brand Kit">Load Brand Kit</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Badges, QR &amp; Footer</h3>
+              <div class="field-group">
+                <label for="dietaryBadgeSelect">Top-Right Dietary Badge</label>
+                <select id="dietaryBadgeSelect">
+                  <option value="veg100">100% Vegetarian</option>
+                  <option value="nonveg">Non-Vegetarian</option>
+                  <option value="eggless">100% Eggless</option>
+                  <option value="fresh">Freshly Baked Daily</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+
+              <label class="inline-check">
+                <input type="checkbox" id="showWatermarkCheck" checked />
+                <span>Show Vertical "MENU" Watermark</span>
+              </label>
+
+              <label class="inline-check">
+                <input type="checkbox" id="showSideTaglineCheck" checked />
+                <span>Show Side Tagline</span>
+              </label>
+              <div class="field-group" id="sideTaglineWrap">
+                <input type="text" id="sideTaglineInput" placeholder="HANDCRAFTED WITH ♥" />
+              </div>
+
+              <label class="inline-check">
+                <input type="checkbox" id="showQrCheck" checked />
+                <span>Show Social / Menu QR Code</span>
+              </label>
+              <div id="qrFieldsWrap" class="nested-fields">
+                <div class="field-group">
+                  <label for="qrLabelInput">QR Label</label>
+                  <input type="text" id="qrLabelInput" placeholder="Follow on Instagram" />
+                </div>
+                <div class="field-group">
+                  <label for="qrUrlInput">QR Destination URL</label>
+                  <input type="url" id="qrUrlInput" placeholder="https://instagram.com/..." />
+                </div>
+              </div>
+
+              <label class="inline-check">
+                <input type="checkbox" id="showFooterCheck" checked />
+                <span>Show Bottom Contact Bar</span>
+              </label>
+              <div id="footerFieldsWrap" class="nested-fields">
+                <div class="field-group">
+                  <label for="footerPhoneInput">Phone / WhatsApp</label>
+                  <input type="text" id="footerPhoneInput" placeholder="+91 98765 43210" />
+                </div>
+                <div class="field-group">
+                  <label for="footerHandleInput">Instagram / Website</label>
+                  <input type="text" id="footerHandleInput" placeholder="@velvetcrumbcafe" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Bulk Paste / CSV Modal -->
+  <div id="bulkModal" class="studio-modal-backdrop" hidden>
+    <div class="studio-modal" role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle">
+      <div class="studio-modal-header">
+        <h3 id="bulkModalTitle">Bulk Add / Import Menu Items</h3>
+        <button type="button" id="closeBulkModalBtn" class="btn btn-icon btn-xs" aria-label="Close">✕</button>
+      </div>
+      <div class="studio-modal-body">
+        <p class="muted-hint" style="margin-bottom: 10px;">
+          Paste one item per line using <code>Section, Item Name, Price, Note (optional), Tag (optional)</code>.
+          Existing sections with the same name will receive the new items.
+        </p>
+        <textarea id="bulkPasteInput" rows="8" class="bulk-textarea"
+          placeholder="SIGNATURE BAKES, Walnut Fudge Brownie, 90, Contains Nuts, New&#10;SAVOURY &amp; CAFÉ, Garlic Herb Focaccia, 110, Warm &amp; Crispy, Bestseller"></textarea>
+        <label class="inline-check" style="margin-top: 8px;">
+          <input type="checkbox" id="bulkReplaceCheck" />
+          <span>Replace current menu instead of appending</span>
+        </label>
+      </div>
+      <div class="studio-modal-footer">
+        <button type="button" id="cancelBulkBtn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="applyBulkBtn" class="btn btn-primary">Import Items</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="menuToast" class="studio-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="brand-kit.js?v=1"></script>
+  <script src="menu.js?v=5"></script>
+</body>
+
+</html>

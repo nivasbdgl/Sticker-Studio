@@ -1,5 +1,5 @@
 /**
- * Sticker Strip Studio — Generic Interactive Label & Seal Editor
+ * Presskit Studio — Generic Interactive Label & Seal Editor
  */
 
 const PX_PER_MM_96 = 96 / 25.4;
@@ -1779,9 +1779,11 @@ function renderLayerContent(layer) {
       svg.appendChild(dot);
     }
 
+    const showIcon = layer.showIcon !== false;
     const txt = document.createElement('span');
     txt.textContent = layer.text || (isNonVeg ? 'NON-VEG' : '100% VEG');
-    veg.append(svg, txt);
+    if (showIcon) veg.append(svg, txt);
+    else veg.append(txt);
     wrap.appendChild(veg);
   } else if (layer.type === 'fssai') {
     const fontSize = layer.fontSize || 4.5;
@@ -1791,6 +1793,7 @@ function renderLayerContent(layer) {
     fssai.style.fontFamily = layer.fontFamily || "'DM Sans', sans-serif";
     fssai.style.fontSize = `${fontSize}pt`;
     fssai.style.color = layer.color;
+    const showIcon = layer.showIcon !== false;
     const img = document.createElement('img');
     img.src = 'assets/fssai-logo.png?v=2';
     img.alt = 'FSSAI';
@@ -1798,7 +1801,8 @@ function renderLayerContent(layer) {
     img.style.height = `${iconH}mm`;
     const txt = document.createElement('span');
     txt.textContent = layer.text || 'Lic. No. 12345678901234';
-    fssai.append(img, txt);
+    if (showIcon) fssai.append(img, txt);
+    else fssai.append(txt);
     wrap.appendChild(fssai);
   } else if (layer.type === 'pill') {
     const pill = document.createElement('div');
@@ -2021,6 +2025,11 @@ function renderInspector() {
   document.getElementById('inspTextGroup').hidden = !isTextLike;
   document.getElementById('inspTextDirRow').hidden = layer.type !== 'text';
   document.getElementById('inspUppercaseWrap').hidden = layer.type !== 'text';
+  const hasToggleableIcon = layer.type === 'veg' || layer.type === 'nonveg' || layer.type === 'fssai';
+  document.getElementById('inspShowIconWrap').hidden = !hasToggleableIcon;
+  if (hasToggleableIcon) {
+    document.getElementById('inspShowIcon').checked = layer.showIcon !== false;
+  }
   document.getElementById('inspPillGroup').hidden = layer.type !== 'pill';
   document.getElementById('inspShapeGroup').hidden = layer.type !== 'shape';
   document.getElementById('inspDividerGroup').hidden = layer.type !== 'divider';
@@ -2127,6 +2136,14 @@ function renderBatchRowsUI() {
   container.replaceChildren();
   const savedList = getSavedDesigns();
 
+  const updateBatchSummary = () => {
+    const badge = document.getElementById('batchSummaryBadge');
+    if (!badge) return;
+    const totalStickers = state.batchSkus.reduce((sum, s) => sum + (Number(s.qty) || 0), 0);
+    badge.textContent = `${state.batchSkus.length} design${state.batchSkus.length === 1 ? '' : 's'} • ${totalStickers} stickers`;
+  };
+  updateBatchSummary();
+
   state.batchSkus.forEach((sku, idx) => {
     const row = document.createElement('div');
     row.className = 'batch-row';
@@ -2208,6 +2225,11 @@ function renderBatchRowsUI() {
     qtyIn.title = 'Quantity';
     qtyIn.addEventListener('input', (e) => {
       sku.qty = Math.max(1, Number(e.target.value) || 1);
+      const badge = document.getElementById('batchSummaryBadge');
+      if (badge) {
+        const total = state.batchSkus.reduce((sum, s) => sum + (Number(s.qty) || 0), 0);
+        badge.textContent = `${state.batchSkus.length} design${state.batchSkus.length === 1 ? '' : 's'} • ${total} stickers`;
+      }
       renderA4Sheet();
     });
 
@@ -2252,6 +2274,20 @@ function buildSheetCell(override, isRotated) {
       if (l.id === 'pill' && override.pill) l.text = override.pill;
     });
   }
+  if (state.autoSeqStamp && typeof override._seqIndex === 'number') {
+    const seqStr = String(override._seqIndex + 1).padStart(3, '0');
+    let replaced = false;
+    clonedLayers.forEach((l) => {
+      if (l.type === 'text' && l.text && (/\{\{N\}\}/i.test(l.text) || /#\d{2,}/.test(l.text))) {
+        l.text = l.text.replace(/\{\{N\}\}/gi, seqStr).replace(/#\d{2,}/, `#${seqStr}`);
+        replaced = true;
+      }
+    });
+    if (!replaced) {
+      const target = clonedLayers.find((l) => l.id === 'meta') || clonedLayers.find((l) => l.type === 'text' && l.id !== 'title');
+      if (target) target.text = `${target.text ? `${target.text} • ` : ''}#${seqStr}`;
+    }
+  }
   if (state.autoDateStamp) {
     clonedLayers.forEach((l) => {
       if (l.type === 'text') l.text = applyAutoDates(l.text);
@@ -2270,6 +2306,12 @@ function buildSheetCell(override, isRotated) {
   inner.className = 'a4-cell-inner';
   const stripEl = document.createElement('div');
   renderStickerCanvas(stripEl, clonedLayers, false, snap);
+  if (state.dieCutPreview !== false && (state.cornerStyle === 'pill' || (cellW === cellH && state.cornerStyle === 'rounded'))) {
+    const die = document.createElement('div');
+    die.className = 'die-cut-guide';
+    die.style.borderRadius = state.cornerStyle === 'pill' ? '999px' : `${Math.min(cellW, cellH) / 2}mm`;
+    stripEl.appendChild(die);
+  }
   inner.appendChild(stripEl);
   cell.appendChild(inner);
   return cell;
@@ -2293,47 +2335,19 @@ function renderA4Sheet() {
   const pageH = state.pageSize === 'letter' ? 279.4 : 297;
   const margin = state.sheetMarginMm ?? 4;
   const gap = state.sheetGapMm ?? 2;
-  const usableW = Math.max(20, pageW - margin * 2);
-  const usableH = Math.max(20, pageH - margin * 2);
+  const padLeft = Math.max(0, margin + (state.calibXMm || 0));
+  const padTop = Math.max(0, margin + (state.calibYMm || 0));
+  const usableW = Math.max(20, pageW - padLeft - margin);
+  const usableH = Math.max(20, pageH - padTop - margin);
 
   sheet.style.gap = `${gap}mm`;
   sheet.style.padding = `${margin}mm`;
-  sheet.style.paddingLeft = `${Math.max(0, margin + (state.calibXMm || 0))}mm`;
-  sheet.style.paddingTop = `${Math.max(0, margin + (state.calibYMm || 0))}mm`;
-
-  const cols = Math.max(1, Math.floor((usableW + gap) / (state.widthMm + gap)));
-  const rows = Math.max(1, Math.floor((usableH + gap) / (state.heightMm + gap)));
-  const mainCount = cols * rows;
-  const usedW = cols * state.widthMm + (cols - 1) * gap;
-  const usedH = rows * state.heightMm + (rows - 1) * gap;
-
-  let rightRotCols = 0;
-  let rightRotRows = 0;
-  let bottomRotCols = 0;
-  let bottomRotRows = 0;
-
-  if (state.maxPack && state.widthMm !== state.heightMm) {
-    const remW = usableW - usedW - gap;
-    if (remW >= state.heightMm) {
-      rightRotCols = Math.floor((remW + gap) / (state.heightMm + gap));
-      rightRotRows = Math.floor((usableH + gap) / (state.widthMm + gap));
-    }
-
-    const remH = usableH - usedH - gap;
-    if (remH >= state.widthMm) {
-      const bottomAvailW = rightRotCols > 0 ? usedW : usableW;
-      bottomRotCols = Math.floor((bottomAvailW + gap) / (state.heightMm + gap));
-      bottomRotRows = Math.floor((remH + gap) / (state.widthMm + gap));
-    }
-  }
-
-  const rightCount = rightRotCols * rightRotRows;
-  const bottomCount = bottomRotCols * bottomRotRows;
-  const extraCount = rightCount + bottomCount;
-  const maxPerSheet = mainCount + extraCount;
+  sheet.style.paddingLeft = `${padLeft}mm`;
+  sheet.style.paddingTop = `${padTop}mm`;
 
   const presetList = INDUSTRY_PACKS[state.industryPack] || INDUSTRY_PACKS.bakery;
   let itemsToRender = [];
+  let savedDesigns = [];
 
   if (state.sheetMode === 'batch') {
     state.batchSkus.forEach((sku) => {
@@ -2343,7 +2357,7 @@ function renderA4Sheet() {
     });
     if (!itemsToRender.length) itemsToRender.push({});
   } else if (state.sheetMode === 'mix') {
-    const savedDesigns = getSavedDesigns()
+    savedDesigns = getSavedDesigns()
       .map((s) => {
         try {
           return JSON.parse(s.snapshot);
@@ -2352,6 +2366,46 @@ function renderA4Sheet() {
         }
       })
       .filter(Boolean);
+  }
+
+  const firstSnap = (state.sheetMode === 'batch' && itemsToRender[0] && itemsToRender[0].snapshot)
+    || (state.sheetMode === 'mix' && savedDesigns[0])
+    || null;
+  const effW = firstSnap && firstSnap.widthMm ? Number(firstSnap.widthMm) : state.widthMm;
+  const effH = firstSnap && firstSnap.heightMm ? Number(firstSnap.heightMm) : state.heightMm;
+
+  const cols = Math.max(1, Math.floor((usableW + gap) / (effW + gap)));
+  const rows = Math.max(1, Math.floor((usableH + gap) / (effH + gap)));
+  const mainCount = cols * rows;
+  const usedW = cols * effW + (cols - 1) * gap;
+  const usedH = rows * effH + (rows - 1) * gap;
+
+  let rightRotCols = 0;
+  let rightRotRows = 0;
+  let bottomRotCols = 0;
+  let bottomRotRows = 0;
+
+  if (state.maxPack && effW !== effH) {
+    const remW = usableW - usedW - gap;
+    if (remW >= effH) {
+      rightRotCols = Math.floor((remW + gap) / (effH + gap));
+      rightRotRows = Math.floor((usableH + gap) / (effW + gap));
+    }
+
+    const remH = usableH - usedH - gap;
+    if (remH >= effW) {
+      const bottomAvailW = rightRotCols > 0 ? usedW : usableW;
+      bottomRotCols = Math.floor((bottomAvailW + gap) / (effH + gap));
+      bottomRotRows = Math.floor((remH + gap) / (effW + gap));
+    }
+  }
+
+  const rightCount = rightRotCols * rightRotRows;
+  const bottomCount = bottomRotCols * bottomRotRows;
+  const extraCount = rightCount + bottomCount;
+  const maxPerSheet = mainCount + extraCount;
+
+  if (state.sheetMode === 'mix') {
     if (savedDesigns.length > 0) {
       for (let i = 0; i < maxPerSheet; i++) {
         itemsToRender.push({ snapshot: savedDesigns[i % savedDesigns.length] });
@@ -2361,7 +2415,7 @@ function renderA4Sheet() {
         itemsToRender.push(presetList[i % presetList.length]);
       }
     }
-  } else {
+  } else if (state.sheetMode !== 'batch') {
     for (let i = 0; i < maxPerSheet; i++) {
       itemsToRender.push({});
     }
@@ -2372,8 +2426,8 @@ function renderA4Sheet() {
   mainGrid.style.gap = `${gap}mm`;
 
   const mainItems = itemsToRender.slice(0, mainCount);
-  mainItems.forEach((override) => {
-    mainGrid.appendChild(buildSheetCell(override, false));
+  mainItems.forEach((override, idx) => {
+    mainGrid.appendChild(buildSheetCell({ ...override, _seqIndex: idx }, false));
   });
 
   const rightItems = itemsToRender.slice(mainCount, mainCount + rightCount);
@@ -2402,7 +2456,7 @@ function renderA4Sheet() {
       leftCol.appendChild(bottomGrid);
     }
 
-    const rightW = rightRotCols * state.heightMm + (rightRotCols - 1) * gap;
+    const rightW = rightRotCols * effH + (rightRotCols - 1) * gap;
     const rightGrid = document.createElement('div');
     rightGrid.className = 'a4-section-grid';
     rightGrid.style.gap = `${gap}mm`;
@@ -2431,7 +2485,7 @@ function renderA4Sheet() {
   const label = state.pageSize === 'letter' ? 'US Letter' : 'A4';
   const extraMsg = extraCount > 0 ? ` + ${extraCount} rotated` : '';
   document.getElementById('sheetCountReadout').textContent =
-    `${itemsToRender.length} stickers per ${label} (${cols}×${rows}${extraMsg}) • ${state.widthMm} × ${state.heightMm} mm`;
+    `${itemsToRender.length} stickers per ${label} (${cols}×${rows}${extraMsg}) • ${effW} × ${effH} mm`;
 }
 
 function renderAll(opts = {}) {
@@ -2458,6 +2512,7 @@ function getSavedDesigns() {
 function setSavedDesigns(list) {
   localStorage.setItem(SAVED_DESIGNS_KEY, JSON.stringify(list));
   renderSavedDesignsList();
+updateCopyPasteLayoutUI();
 }
 
 function renderSavedDesignsList() {
@@ -2488,6 +2543,7 @@ function renderSavedDesignsList() {
       restoreSnapshot(item.snapshot);
       pushHistory();
       renderSavedDesignsList();
+updateCopyPasteLayoutUI();
     });
 
     const updateBtn = document.createElement('button');
@@ -2522,6 +2578,266 @@ function renderSavedDesignsList() {
 }
 
 // =====================================================
+// COPY / PASTE & BATCH APPLY LAYOUT
+// =====================================================
+const COPIED_LAYOUT_KEY = 'pastrypalace_copied_layout_v1';
+const LAYOUT_GEOMETRY_PROPS = [
+  'x', 'y', 'w', 'h', 'rotation', 'fontFamily', 'fontSize', 'fontWeight',
+  'fontStyle', 'align', 'letterSpacing', 'lineHeight', 'textDirection',
+  'opacity', 'visible', 'circle', 'borderRadius', 'padding', 'strokeWidth',
+  'dashed', 'thickness',
+];
+const LAYOUT_COLOR_PROPS = ['color', 'bgColor', 'borderColor', 'fillColor', 'strokeColor'];
+
+let copiedLayoutData = (() => {
+  try {
+    const raw = localStorage.getItem(COPIED_LAYOUT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+})();
+
+let toastTimer = null;
+function showStudioToast(message) {
+  const el = document.getElementById('studioToast');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.hidden = true;
+  }, 2600);
+}
+
+function updateCopyPasteLayoutUI() {
+  const pasteBtn = document.getElementById('pasteLayoutBtn');
+  if (!pasteBtn) return;
+  if (copiedLayoutData && copiedLayoutData.widthMm && copiedLayoutData.heightMm) {
+    pasteBtn.disabled = false;
+    pasteBtn.textContent = `Paste (${copiedLayoutData.widthMm}×${copiedLayoutData.heightMm})`;
+  } else {
+    pasteBtn.disabled = true;
+    pasteBtn.textContent = 'Paste Layout';
+  }
+}
+
+function extractLayoutFromSnapshot(snapInput) {
+  const src = typeof snapInput === 'string' ? JSON.parse(snapInput) : JSON.parse(JSON.stringify(snapInput));
+  return {
+    layoutPreset: src.layoutPreset,
+    orientation: src.orientation,
+    widthMm: src.widthMm,
+    heightMm: src.heightMm,
+    cornerStyle: src.cornerStyle,
+    frameStyle: src.frameStyle,
+    bgPattern: src.bgPattern,
+    showFoldLines: src.showFoldLines,
+    folds: [...(src.folds || [])],
+    theme: src.theme,
+    customBg: src.customBg,
+    customAccent: src.customAccent,
+    layers: (src.layers || []).map((l) => {
+      const clone = JSON.parse(JSON.stringify(l));
+      delete clone.src;
+      return clone;
+    }),
+  };
+}
+
+function roundMm(val) {
+  return Math.round(val * 10) / 10;
+}
+
+function applyLayoutToDesignSnapshot(targetSnapInput, layoutData, opts = { keepColors: true }) {
+  const target = typeof targetSnapInput === 'string'
+    ? JSON.parse(targetSnapInput)
+    : JSON.parse(JSON.stringify(targetSnapInput));
+
+  const targetW = Number(target.widthMm) || 105;
+  const targetH = Number(target.heightMm) || 32;
+  const sourceW = Number(layoutData.widthMm) || 60;
+  const sourceH = Number(layoutData.heightMm) || 60;
+  const scaleX = sourceW / targetW;
+  const scaleY = sourceH / targetH;
+  const scaleMin = Math.min(scaleX, scaleY);
+
+  target.layoutPreset = layoutData.layoutPreset;
+  target.orientation = layoutData.orientation;
+  target.widthMm = sourceW;
+  target.heightMm = sourceH;
+  target.cornerStyle = layoutData.cornerStyle;
+  target.frameStyle = layoutData.frameStyle;
+  target.showFoldLines = layoutData.showFoldLines;
+  target.folds = [...(layoutData.folds || [])];
+
+  if (!opts.keepColors) {
+    target.theme = layoutData.theme;
+    target.customBg = layoutData.customBg;
+    target.customAccent = layoutData.customAccent;
+    target.bgPattern = layoutData.bgPattern;
+  }
+
+  const targetLayers = Array.isArray(target.layers) ? target.layers : [];
+  const targetById = new Map();
+  targetLayers.forEach((l) => {
+    if (l && l.id) targetById.set(l.id, l);
+  });
+
+  const matchedIds = new Set();
+  const nextLayers = [];
+
+  (layoutData.layers || []).forEach((srcLayer) => {
+    const match = srcLayer.id ? targetById.get(srcLayer.id) : null;
+    if (match) {
+      matchedIds.add(match.id);
+      const merged = JSON.parse(JSON.stringify(match));
+      LAYOUT_GEOMETRY_PROPS.forEach((prop) => {
+        if (srcLayer[prop] !== undefined) {
+          merged[prop] = srcLayer[prop];
+        }
+      });
+      if (!opts.keepColors) {
+        LAYOUT_COLOR_PROPS.forEach((prop) => {
+          if (srcLayer[prop] !== undefined) {
+            merged[prop] = srcLayer[prop];
+          }
+        });
+      }
+      nextLayers.push(merged);
+    } else if (srcLayer.type === 'divider' || srcLayer.type === 'shape') {
+      const deco = JSON.parse(JSON.stringify(srcLayer));
+      if (opts.keepColors && target.customAccent) {
+        if (deco.color) deco.color = target.customAccent;
+        if (deco.borderColor) deco.borderColor = target.customAccent;
+      }
+      nextLayers.push(deco);
+    }
+  });
+
+  // Preserve any extra target layers not present in the source layout, scaled into bounds
+  targetLayers.forEach((tLayer) => {
+    if (tLayer.id && matchedIds.has(tLayer.id)) return;
+    const scaled = JSON.parse(JSON.stringify(tLayer));
+    const newW = Math.max(2, Math.min(sourceW - 2, roundMm((scaled.w || 10) * scaleX)));
+    const newH = Math.max(1, Math.min(sourceH - 2, roundMm((scaled.h || 5) * scaleY)));
+    const newX = Math.max(1, Math.min(sourceW - newW - 1, roundMm((scaled.x || 0) * scaleX)));
+    const newY = Math.max(1, Math.min(sourceH - newH - 1, roundMm((scaled.y || 0) * scaleY)));
+    scaled.w = newW;
+    scaled.h = newH;
+    scaled.x = newX;
+    scaled.y = newY;
+    if (typeof scaled.fontSize === 'number') {
+      scaled.fontSize = Math.max(3.5, roundMm(scaled.fontSize * scaleMin));
+    }
+    nextLayers.push(scaled);
+  });
+
+  target.layers = nextLayers;
+  return target;
+}
+
+function getDefaultLayoutSuffix() {
+  const presetNames = {
+    horizontal: 'Horizontal',
+    vertical: 'Vertical',
+    square: 'Square',
+    round: 'Round',
+    shipping: 'SKU',
+    wrap: 'Wrap',
+  };
+  return presetNames[state.layoutPreset] || `${state.widthMm}x${state.heightMm}`;
+}
+
+function buildUniqueDesignName(baseName, list, suffix = '') {
+  const trimmed = (baseName || 'Untitled Sticker').trim();
+  const candidate = suffix && !trimmed.toLowerCase().includes(suffix.toLowerCase())
+    ? `${trimmed} (${suffix})`
+    : trimmed;
+  if (!list.some((d) => d.name.toLowerCase() === candidate.toLowerCase())) {
+    return candidate;
+  }
+  let counter = 2;
+  let unique = `${candidate} ${counter}`;
+  while (list.some((d) => d.name.toLowerCase() === unique.toLowerCase())) {
+    counter += 1;
+    unique = `${candidate} ${counter}`;
+  }
+  return unique;
+}
+
+function updateBatchSelectedCount() {
+  const checked = document.querySelectorAll('#batchDesignChecklist input[type="checkbox"]:checked').length;
+  const countEl = document.getElementById('batchSelectedCount');
+  const confirmBtn = document.getElementById('confirmApplyLayoutBtn');
+  if (countEl) countEl.textContent = `${checked} selected`;
+  if (confirmBtn) confirmBtn.disabled = checked === 0;
+}
+
+function openBatchApplyModal() {
+  const designs = getSavedDesigns();
+  if (!designs.length) {
+    showStudioToast('Save at least one design first to use batch apply.');
+    return;
+  }
+
+  const modal = document.getElementById('applyLayoutModal');
+  const desc = document.getElementById('applyLayoutModalDesc');
+  const checklist = document.getElementById('batchDesignChecklist');
+  const suffixInput = document.getElementById('batchSuffixInput');
+  if (!modal || !checklist) return;
+
+  desc.textContent = `Resizes selected designs to match the current canvas (${state.widthMm} × ${state.heightMm} mm) and repositions matching layers while keeping each design's own text, images, QR, and barcode.`;
+  suffixInput.value = getDefaultLayoutSuffix();
+
+  checklist.replaceChildren();
+  designs.forEach((item, idx) => {
+    let meta = '';
+    try {
+      const parsed = JSON.parse(item.snapshot);
+      if (parsed.widthMm && parsed.heightMm) {
+        meta = `${parsed.widthMm}×${parsed.heightMm} mm`;
+      }
+    } catch {
+      meta = '';
+    }
+
+    const isCurrent = state.activeSavedName && state.activeSavedName === item.name;
+    const label = document.createElement('label');
+    label.className = 'batch-check-item';
+
+    const left = document.createElement('div');
+    left.className = 'batch-check-left';
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = String(idx);
+    cb.checked = !isCurrent;
+    cb.addEventListener('change', updateBatchSelectedCount);
+
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = item.name;
+
+    left.append(cb, nameSpan);
+
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'batch-check-meta';
+    metaSpan.textContent = isCurrent ? `${meta} • active` : meta;
+
+    label.append(left, metaSpan);
+    checklist.appendChild(label);
+  });
+
+  updateBatchSelectedCount();
+  modal.hidden = false;
+}
+
+function closeBatchApplyModal() {
+  const modal = document.getElementById('applyLayoutModal');
+  if (modal) modal.hidden = true;
+}
+
+// =====================================================
 // DRAG, RESIZE, ROTATE & SMART SNAP
 // =====================================================
 let dragSession = null;
@@ -2553,6 +2869,7 @@ function setupCanvasPointerEvents() {
 
     if (!layerEl) {
       state.selectedId = null;
+      if (window.multiSelectedIds) window.multiSelectedIds.clear();
       renderAll({ skipHistory: true });
       return;
     }
@@ -2561,6 +2878,15 @@ function setupCanvasPointerEvents() {
     const layer = state.layers.find((l) => l.id === layerId);
     if (!layer) return;
 
+    if (!window.multiSelectedIds) window.multiSelectedIds = new Set();
+    if (e.shiftKey) {
+      if (window.multiSelectedIds.has(layerId)) window.multiSelectedIds.delete(layerId);
+      else window.multiSelectedIds.add(layerId);
+      state.selectedId = layerId;
+      renderAll({ skipHistory: true });
+      return;
+    }
+    window.multiSelectedIds.clear();
     if (state.selectedId !== layerId) {
       state.selectedId = layerId;
       renderAll({ skipHistory: true });
@@ -2756,6 +3082,9 @@ function downloadSvg() {
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${state.widthMm}mm" height="${state.heightMm}mm" viewBox="0 0 ${state.widthMm} ${state.heightMm}">`
   );
+  if (window.SSSBrandKit?.SVG_FONT_STYLE) {
+    parts.push(window.SSSBrandKit.SVG_FONT_STYLE);
+  }
   const svgPat = getBgPatternSvg(state.bgPattern, state.customAccent);
   if (svgPat) {
     const inner = svgPat.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
@@ -2799,13 +3128,17 @@ function downloadSvg() {
       const boxMm = Math.max(1.6, Math.round(fontPt * 0.52 * 10) / 10);
       const bx = l.x;
       const by = l.y + (l.h - boxMm) / 2;
-      if (l.type === 'nonveg') {
+      const showIcon = l.showIcon !== false;
+      const textX = showIcon ? (l.x + boxMm + 0.9) : l.x;
+      if (!showIcon) {
+        parts.push(`<g opacity="${op}"${tf}><text x="${textX}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`);
+      } else if (l.type === 'nonveg') {
         parts.push(
-          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="${boxMm}" height="${boxMm}" rx="${boxMm * 0.125}" fill="none" stroke="#9b2c1a" stroke-width="${boxMm * 0.11}"/><polygon points="${bx + boxMm * 0.5},${by + boxMm * 0.25} ${bx + boxMm * 0.76},${by + boxMm * 0.73} ${bx + boxMm * 0.24},${by + boxMm * 0.73}" fill="#9b2c1a"/><text x="${l.x + boxMm + 0.9}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
+          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="${boxMm}" height="${boxMm}" rx="${boxMm * 0.125}" fill="none" stroke="#9b2c1a" stroke-width="${boxMm * 0.11}"/><polygon points="${bx + boxMm * 0.5},${by + boxMm * 0.25} ${bx + boxMm * 0.76},${by + boxMm * 0.73} ${bx + boxMm * 0.24},${by + boxMm * 0.73}" fill="#9b2c1a"/><text x="${textX}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
         );
       } else {
         parts.push(
-          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="${boxMm}" height="${boxMm}" rx="${boxMm * 0.125}" fill="none" stroke="#138808" stroke-width="${boxMm * 0.11}"/><circle cx="${bx + boxMm * 0.5}" cy="${cy}" r="${boxMm * 0.23}" fill="#138808"/><text x="${l.x + boxMm + 0.9}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
+          `<g opacity="${op}"${tf}><rect x="${bx}" y="${by}" width="${boxMm}" height="${boxMm}" rx="${boxMm * 0.125}" fill="none" stroke="#138808" stroke-width="${boxMm * 0.11}"/><circle cx="${bx + boxMm * 0.5}" cy="${cy}" r="${boxMm * 0.23}" fill="#138808"/><text x="${textX}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="700" dominant-baseline="central">${escapeXml(l.text)}</text></g>`
         );
       }
     } else if (l.type === 'fssai') {
@@ -2814,8 +3147,11 @@ function downloadSvg() {
       const iconH = Math.max(2.2, Math.round(fontPt * 0.85 * 10) / 10);
       const iconW = iconH * 2;
       const iconY = l.y + (l.h - iconH) / 2;
+      const showIcon = l.showIcon !== false;
+      const imgTag = showIcon ? `<image href="assets/fssai-logo.png?v=2" x="${l.x}" y="${iconY}" width="${iconW}" height="${iconH}" preserveAspectRatio="xMidYMid meet"/>` : '';
+      const textX = showIcon ? (l.x + iconW + 1.1) : l.x;
       parts.push(
-        `<g opacity="${op}"${tf}><image href="assets/fssai-logo.png?v=2" x="${l.x}" y="${iconY}" width="${iconW}" height="${iconH}" preserveAspectRatio="xMidYMid meet"/><text x="${l.x + iconW + 1.1}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="600" dominant-baseline="central">${escapeXml(l.text || 'Lic. No. 12345678901234')}</text></g>`
+        `<g opacity="${op}"${tf}>${imgTag}<text x="${textX}" y="${cy}" fill="${l.color}" font-size="${fontMm}" font-weight="600" dominant-baseline="central">${escapeXml(l.text || 'Lic. No. 12345678901234')}</text></g>`
       );
     } else if (l.type === 'shape') {
       if (l.shape === 'box' || l.shape === 'circle') {
@@ -3099,47 +3435,54 @@ async function downloadHighResPng(withBleed = false) {
       const boxTop = ly + (lh - boxSize) / 2;
       const isNonVeg = layer.type === 'nonveg';
       const strokeCol = isNonVeg ? '#9b2c1a' : '#138808';
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = boxSize * 0.11;
-      ctx.strokeRect(lx, boxTop, boxSize, boxSize);
-      ctx.fillStyle = strokeCol;
-      if (isNonVeg) {
-        ctx.beginPath();
-        ctx.moveTo(lx + boxSize / 2, boxTop + boxSize * 0.25);
-        ctx.lineTo(lx + boxSize * 0.76, boxTop + boxSize * 0.73);
-        ctx.lineTo(lx + boxSize * 0.24, boxTop + boxSize * 0.73);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.arc(lx + boxSize / 2, ly + lh / 2, boxSize * 0.23, 0, Math.PI * 2);
-        ctx.fill();
+      const showIcon = layer.showIcon !== false;
+      if (showIcon) {
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = boxSize * 0.11;
+        ctx.strokeRect(lx, boxTop, boxSize, boxSize);
+        ctx.fillStyle = strokeCol;
+        if (isNonVeg) {
+          ctx.beginPath();
+          ctx.moveTo(lx + boxSize / 2, boxTop + boxSize * 0.25);
+          ctx.lineTo(lx + boxSize * 0.76, boxTop + boxSize * 0.73);
+          ctx.lineTo(lx + boxSize * 0.24, boxTop + boxSize * 0.73);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(lx + boxSize / 2, ly + lh / 2, boxSize * 0.23, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.font = `700 ${ptToPx(fontPt)}px ${layer.fontFamily || "'DM Sans', sans-serif"}`;
       ctx.fillStyle = layer.color;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(layer.text || (isNonVeg ? 'NON-VEG' : '100% VEG'), lx + boxSize + 0.9 * pxPerMm, ly + lh / 2);
+      ctx.fillText(layer.text || (isNonVeg ? 'NON-VEG' : '100% VEG'), showIcon ? (lx + boxSize + 0.9 * pxPerMm) : lx, ly + lh / 2);
     } else if (layer.type === 'fssai') {
       const fontPt = layer.fontSize || 4.5;
       const iconMm = Math.max(2.2, Math.round(fontPt * 0.85 * 10) / 10);
       const iconH = iconMm * pxPerMm;
-      let iconW = iconH * 2;
-      try {
-        const fssaiImg = await loadImage('assets/fssai-logo.png?v=2');
-        if (fssaiImg.naturalWidth && fssaiImg.naturalHeight) {
-          iconW = (fssaiImg.naturalWidth / fssaiImg.naturalHeight) * iconH;
+      const showIcon = layer.showIcon !== false;
+      let iconW = 0;
+      if (showIcon) {
+        iconW = iconH * 2;
+        try {
+          const fssaiImg = await loadImage('assets/fssai-logo.png?v=2');
+          if (fssaiImg.naturalWidth && fssaiImg.naturalHeight) {
+            iconW = (fssaiImg.naturalWidth / fssaiImg.naturalHeight) * iconH;
+          }
+          const iconTop = ly + (lh - iconH) / 2;
+          ctx.drawImage(fssaiImg, lx, iconTop, iconW, iconH);
+        } catch {
+          // ignore
         }
-        const iconTop = ly + (lh - iconH) / 2;
-        ctx.drawImage(fssaiImg, lx, iconTop, iconW, iconH);
-      } catch {
-        // ignore
       }
       ctx.font = `600 ${ptToPx(fontPt)}px ${layer.fontFamily || "'DM Sans', sans-serif"}`;
       ctx.fillStyle = layer.color;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(layer.text || 'Lic. No. 12345678901234', lx + iconW + 1.1 * pxPerMm, ly + lh / 2);
+      ctx.fillText(layer.text || 'Lic. No. 12345678901234', showIcon ? (lx + iconW + 1.1 * pxPerMm) : lx, ly + lh / 2);
     } else if (layer.type === 'text') {
       const fontPx = ptToPx(layer.fontSize || 6);
       const txtVal = layer.uppercase ? (layer.text || '').toUpperCase() : (layer.text || '');
@@ -3232,14 +3575,27 @@ async function downloadHighResPng(withBleed = false) {
 // =====================================================
 function bindEvents() {
   // Tabs
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+  document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       const target = btn.dataset.tab;
       document.getElementById('editorView').classList.toggle('active', target === 'editor');
       document.getElementById('sheetView').classList.toggle('active', target === 'sheet');
       document.body.classList.toggle('mode-sheet', target === 'sheet');
+    });
+  });
+  if (window.location.hash === '#sheet') {
+    const sheetBtn = document.querySelector('.tab-btn[data-tab="sheet"]');
+    if (sheetBtn) sheetBtn.click();
+  }
+  document.querySelectorAll('[data-sticker-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.stickerTab;
+      document.querySelectorAll('[data-sticker-tab]').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('stickerTabDesign').hidden = tab !== 'design';
+      document.getElementById('stickerTabElements').hidden = tab !== 'elements';
+      document.getElementById('stickerTabSaved').hidden = tab !== 'saved';
     });
   });
 
@@ -3371,6 +3727,119 @@ function bindEvents() {
     setSavedDesigns(list.slice(0, 50));
     input.value = '';
     renderA4Sheet();
+  });
+
+  document.getElementById('saveAsNewBtn').addEventListener('click', () => {
+    const input = document.getElementById('designNameInput');
+    const titleLayer = state.layers.find((l) => l.id === 'title');
+    const baseName = input.value.trim() || state.activeSavedName || (titleLayer ? titleLayer.text : 'Untitled Sticker');
+    const list = getSavedDesigns();
+    const exists = list.some((d) => d.name.toLowerCase() === baseName.toLowerCase());
+    const newName = exists
+      ? buildUniqueDesignName(baseName, list, getDefaultLayoutSuffix())
+      : baseName;
+
+    list.unshift({ name: newName, snapshot: snapshotState(), savedAt: Date.now() });
+    state.activeSavedName = newName;
+    setSavedDesigns(list.slice(0, 50));
+    input.value = newName;
+    renderA4Sheet();
+    showStudioToast(`Saved new design "${newName}"`);
+  });
+
+  document.getElementById('copyLayoutBtn').addEventListener('click', () => {
+    copiedLayoutData = extractLayoutFromSnapshot(snapshotState());
+    try {
+      localStorage.setItem(COPIED_LAYOUT_KEY, JSON.stringify(copiedLayoutData));
+    } catch {
+      // ignore storage quota
+    }
+    updateCopyPasteLayoutUI();
+    showStudioToast(`Copied ${copiedLayoutData.widthMm}×${copiedLayoutData.heightMm} mm layout`);
+  });
+
+  document.getElementById('pasteLayoutBtn').addEventListener('click', () => {
+    if (!copiedLayoutData) return;
+    const prevName = state.activeSavedName;
+    const updated = applyLayoutToDesignSnapshot(snapshotState(), copiedLayoutData, { keepColors: true });
+    restoreSnapshot(JSON.stringify(updated));
+    if (prevName) {
+      state.activeSavedName = null;
+      const suggested = buildUniqueDesignName(prevName, getSavedDesigns(), getDefaultLayoutSuffix());
+      document.getElementById('designNameInput').value = suggested;
+      renderSavedDesignsList();
+    }
+    pushHistory();
+    showStudioToast(`Applied ${copiedLayoutData.widthMm}×${copiedLayoutData.heightMm} mm layout`);
+  });
+
+  document.getElementById('batchApplyLayoutBtn').addEventListener('click', openBatchApplyModal);
+  document.getElementById('closeApplyLayoutModalBtn').addEventListener('click', closeBatchApplyModal);
+  document.getElementById('cancelApplyLayoutBtn').addEventListener('click', closeBatchApplyModal);
+  document.getElementById('applyLayoutModal').addEventListener('click', (e) => {
+    if (e.target.id === 'applyLayoutModal') closeBatchApplyModal();
+  });
+  document.getElementById('batchSelectAllBtn').addEventListener('click', () => {
+    document.querySelectorAll('#batchDesignChecklist input[type="checkbox"]').forEach((cb) => {
+      cb.checked = true;
+    });
+    updateBatchSelectedCount();
+  });
+  document.getElementById('batchSelectNoneBtn').addEventListener('click', () => {
+    document.querySelectorAll('#batchDesignChecklist input[type="checkbox"]').forEach((cb) => {
+      cb.checked = false;
+    });
+    updateBatchSelectedCount();
+  });
+  document.getElementById('batchSaveAsCopy').addEventListener('change', (e) => {
+    document.getElementById('batchSuffixInput').disabled = !e.target.checked;
+  });
+  document.getElementById('confirmApplyLayoutBtn').addEventListener('click', () => {
+    const selectedIndices = Array.from(
+      document.querySelectorAll('#batchDesignChecklist input[type="checkbox"]:checked')
+    ).map((cb) => Number(cb.value));
+
+    if (!selectedIndices.length) return;
+
+    const keepColors = document.getElementById('batchKeepColors').checked;
+    const saveAsCopy = document.getElementById('batchSaveAsCopy').checked;
+    const suffix = document.getElementById('batchSuffixInput').value.trim() || getDefaultLayoutSuffix();
+    const layoutData = extractLayoutFromSnapshot(snapshotState());
+
+    const designs = getSavedDesigns();
+    const nextDesigns = [...designs];
+    let appliedCount = 0;
+
+    selectedIndices.forEach((idx) => {
+      const item = designs[idx];
+      if (!item) return;
+      const updatedSnapObj = applyLayoutToDesignSnapshot(item.snapshot, layoutData, { keepColors });
+      const updatedSnapStr = JSON.stringify(updatedSnapObj);
+      appliedCount += 1;
+
+      if (saveAsCopy) {
+        const uniqueName = buildUniqueDesignName(item.name, nextDesigns, suffix);
+        nextDesigns.unshift({ name: uniqueName, snapshot: updatedSnapStr, savedAt: Date.now() });
+      } else {
+        nextDesigns[idx] = { ...item, snapshot: updatedSnapStr, savedAt: Date.now() };
+      }
+    });
+
+    setSavedDesigns(nextDesigns.slice(0, 50));
+    renderA4Sheet();
+    closeBatchApplyModal();
+    showStudioToast(
+      saveAsCopy
+        ? `Created ${appliedCount} ${suffix} design${appliedCount === 1 ? '' : 's'}`
+        : `Updated ${appliedCount} design${appliedCount === 1 ? '' : 's'}`
+    );
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('applyLayoutModal');
+      if (modal && !modal.hidden) closeBatchApplyModal();
+    }
   });
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const blob = new Blob([snapshotState()], { type: 'application/json' });
@@ -3731,6 +4200,13 @@ function bindEvents() {
     l.uppercase = e.target.checked;
     renderAll();
   });
+  document.getElementById('inspShowIcon').addEventListener('change', (e) => {
+    const l = getSel();
+    if (!l) return;
+    l.showIcon = e.target.checked;
+    pushHistory();
+    renderAll();
+  });
   document.getElementById('inspTextShadow').addEventListener('change', (e) => {
     const l = getSel();
     if (!l) return;
@@ -3848,6 +4324,22 @@ function bindEvents() {
       }
     }
     if (inInput) return;
+    const multiIds = window.multiSelectedIds && window.multiSelectedIds.size > 1 ? Array.from(window.multiSelectedIds) : null;
+    if (multiIds) {
+      const step = e.shiftKey ? 2 : 0.5;
+      const targets = state.layers.filter(item => multiIds.includes(item.id) && !item.locked);
+      if (e.key === 'ArrowLeft') { targets.forEach(t => t.x -= step); e.preventDefault(); renderAll(); return; }
+      if (e.key === 'ArrowRight') { targets.forEach(t => t.x += step); e.preventDefault(); renderAll(); return; }
+      if (e.key === 'ArrowUp') { targets.forEach(t => t.y -= step); e.preventDefault(); renderAll(); return; }
+      if (e.key === 'ArrowDown') { targets.forEach(t => t.y += step); e.preventDefault(); renderAll(); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        state.layers = state.layers.filter(item => !multiIds.includes(item.id));
+        window.multiSelectedIds.clear();
+        state.selectedId = state.layers[0]?.id || null;
+        renderAll();
+        return;
+      }
+    }
     const l = getSel();
     if (!l || l.locked) return;
     const step = e.shiftKey ? 2 : 0.5;
@@ -3898,6 +4390,45 @@ function bindEvents() {
   document.getElementById('lotCodeInput').addEventListener('input', (e) => {
     state.lotCode = e.target.value;
     renderA4Sheet();
+  });
+  document.getElementById('autoSeqCheck')?.addEventListener('change', (e) => {
+    state.autoSeqStamp = e.target.checked;
+    renderA4Sheet();
+  });
+  document.getElementById('dieCutPreviewCheck')?.addEventListener('change', (e) => {
+    state.dieCutPreview = e.target.checked;
+    renderA4Sheet();
+  });
+  document.getElementById('saveStickerBrandKitBtn')?.addEventListener('click', () => {
+    const titleLayer = state.layers.find(l => l.id === 'title');
+    const descLayer = state.layers.find(l => l.id === 'desc');
+    const qrLayer = state.layers.find(l => l.type === 'qr');
+    window.SSSBrandKit?.save({
+      name: titleLayer?.text || 'Brand',
+      tagline: descLayer?.text || '',
+      logoDataUrl: state.brandLogoSrc || '',
+      primaryColor: state.customAccent || '#844b8c',
+      bgColor: state.customBg || '#fdfbf7',
+      qrUrl: qrLayer?.text || '',
+    });
+    showToast('Saved to Shared Brand Kit');
+  });
+  document.getElementById('loadStickerBrandKitBtn')?.addEventListener('click', () => {
+    const kit = window.SSSBrandKit?.load();
+    if (!kit) { showToast('No Brand Kit saved yet'); return; }
+    if (kit.logoDataUrl) {
+      state.brandLogoSrc = kit.logoDataUrl;
+      const logoLayer = state.layers.find(l => l.id === 'logo');
+      if (logoLayer) { logoLayer.src = kit.logoDataUrl; logoLayer.visible = true; }
+    }
+    const titleLayer = state.layers.find(l => l.id === 'title');
+    if (titleLayer && kit.name) titleLayer.text = kit.name;
+    if (kit.primaryColor) state.customAccent = kit.primaryColor;
+    if (kit.bgColor) state.customBg = kit.bgColor;
+    const qrLayer = state.layers.find(l => l.type === 'qr');
+    if (qrLayer && kit.qrUrl) qrLayer.text = kit.qrUrl;
+    renderAll();
+    showToast('Brand Kit loaded');
   });
   document.getElementById('importCsvBtn').addEventListener('click', () => {
     document.getElementById('importCsvInput').click();
@@ -3960,6 +4491,15 @@ function bindEvents() {
       renderBatchRowsUI();
     }
     renderA4Sheet();
+  });
+  document.getElementById('toggleBatchDrawerBtn').addEventListener('click', () => {
+    const drawer = document.getElementById('batchDrawer');
+    const body = document.getElementById('batchDrawerBody');
+    const btn = document.getElementById('toggleBatchDrawerBtn');
+    const willCollapse = !body.hidden;
+    body.hidden = willCollapse;
+    drawer.classList.toggle('is-collapsed', willCollapse);
+    btn.textContent = willCollapse ? 'Expand ▾' : 'Collapse ▴';
   });
   document.getElementById('loadSavedSkusBtn').addEventListener('click', () => {
     const saved = getSavedDesigns();
@@ -4029,6 +4569,7 @@ function bindEvents() {
 setupCanvasPointerEvents();
 bindEvents();
 renderSavedDesignsList();
+updateCopyPasteLayoutUI();
 
 try {
   const saved = localStorage.getItem(AUTOSAVE_KEY);

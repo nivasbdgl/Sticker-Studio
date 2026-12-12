@@ -1,6 +1,6 @@
-# Contributing to Sticker Strip Studio
+# Contributing to Presskit Studio
 
-Thank you for your interest in contributing to Sticker Strip Studio!
+Thank you for your interest in contributing to Presskit Studio!
 
 ## Development Setup
 

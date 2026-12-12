@@ -1,6 +1,6 @@
-# Sticker Strip Studio
+# Presskit Studio
 
-**A browser-based packaging label, sticker strip, and tamper-seal designer with 1:1 A4/US Letter print sheet generation and print-ready SVG / 300 DPI PNG export.**
+**A browser-based packaging label, sticker strip, tamper-seal, and dynamic menu designer with 1:1 A4/US Letter print sheet generation and print-ready SVG / 300 DPI PNG export.**
 
 Zero build tools, zero backend, and zero dependencies to install — runs completely in the browser using vanilla HTML, CSS, and JavaScript.
 
@@ -62,7 +62,7 @@ Zero build tools, zero backend, and zero dependencies to install — runs comple
 
 ## Setup & Running Locally
 
-Because Sticker Strip Studio is a pure client-side web app, there is no build step or package installation required.
+Because Presskit Studio is a pure client-side web app, there is no build step or package installation required.
 
 ### Option 1: Serve with a Local HTTP Server (Recommended)
 
@@ -134,9 +134,13 @@ You can also open `index.html` directly in any modern browser (Chrome, Edge, Fir
 ## Project Structure
 
 ```text
-├── index.html          # Application shell, panels, tabs, and inspector UI
+├── index.html          # Label & seal designer shell, panels, tabs, and inspector UI
+├── menu.html           # Dynamic Menu Designer shell
 ├── styles.css          # Layout, theming, mockup styles, and @media print rules
+├── menu.css            # Menu Designer styles
+├── brand-kit.js        # Shared Brand Kit & SVG font embedding helper
 ├── app.js              # Canvas state, rendering, presets, SVG/PNG export, print sheet engine
+├── menu.js             # Menu Designer canvas, layout presets, and export engine
 ├── manifest.json       # PWA web app manifest
 ├── sw.js               # Service Worker for offline caching
 ├── assets/             # App icon, FSSAI logo & branding assets
