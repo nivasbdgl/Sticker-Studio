@@ -3575,18 +3575,26 @@ async function downloadHighResPng(withBleed = false) {
 // =====================================================
 function bindEvents() {
   // Tabs
-  document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn[data-tab]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.querySelectorAll('[data-tab]').forEach((b) => {
+        const isActive = b === btn;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-selected', String(isActive));
+      });
       const target = btn.dataset.tab;
-      document.getElementById('editorView').classList.toggle('active', target === 'editor');
+      const isEditor = target === 'editor';
+      document.getElementById('editorView').classList.toggle('active', isEditor);
       document.getElementById('sheetView').classList.toggle('active', target === 'sheet');
       document.body.classList.toggle('mode-sheet', target === 'sheet');
+      const checks = document.getElementById('stickerEditorChecks');
+      const tools = document.getElementById('stickerEditorTools');
+      if (checks) checks.hidden = !isEditor;
+      if (tools) tools.hidden = !isEditor;
     });
   });
   if (window.location.hash === '#sheet') {
-    const sheetBtn = document.querySelector('.tab-btn[data-tab="sheet"]');
+    const sheetBtn = document.querySelector('[data-tab="sheet"]');
     if (sheetBtn) sheetBtn.click();
   }
   document.querySelectorAll('[data-sticker-tab]').forEach((btn) => {

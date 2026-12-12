@@ -1838,17 +1838,6 @@ body {
 }
 
 
-/* Full-width stage when viewing Print Sheet */
-body.mode-sheet .editor-layout {
-  grid-template-columns: 1fr;
-}
-
-body.mode-sheet .panel-left,
-body.mode-sheet .panel-right,
-body.mode-sheet .mobile-panel-bar {
-  display: none !important;
-}
-
 /* Touch support for canvas interactions */
 .layer,
 .resize-handle,
@@ -2387,21 +2376,27 @@ body.mode-sheet .mobile-panel-bar {
 }
 
 /* Stage Sub-Tabs (Canvas Editor | Print Sheet inside Sticker Stage) */
-.stage-subtabs {
+.stage-mode-tabs {
   display: inline-flex;
-  align-self: flex-start;
-  gap: 4px;
-  background: var(--ui-surface);
-  padding: 4px;
-  border-radius: 10px;
-  border: 1px solid var(--ui-border);
-  margin: 10px 16px 0;
-  box-shadow: var(--shadow-xs);
+  width: fit-content;
+  margin-bottom: 0;
 }
 
-.stage-subtabs .tab-btn {
+.stage-mode-tabs .seg-tab {
   padding: 5px 12px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
+}
+
+.toolbar-checks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbar-checks[hidden],
+.toolbar-right[hidden] {
+  display: none;
 }
 
 .die-cut-guide {

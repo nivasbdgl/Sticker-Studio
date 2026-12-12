@@ -1,12 +1,12 @@
-const CACHE_NAME = 'presskit-studio-v36';
+const CACHE_NAME = 'presskit-studio-v38';
 const CORE_ASSETS = [
   './',
   './index.html',
   './menu.html',
-  './styles.css?v=29',
+  './styles.css?v=31',
   './menu.css?v=3',
   './brand-kit.js?v=1',
-  './app.js?v=29',
+  './app.js?v=30',
   './menu.js?v=5',
   './manifest.json',
   './assets/presskit-logo.jpg?v=1',
